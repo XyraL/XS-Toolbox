@@ -1,0 +1,290 @@
+[
+ {
+  "id": "ftpsrv",
+  "group": "start",
+  "name": "File server (ftpsrv)",
+  "desc": "Opens the PS5 for the Files, Games and Looks tabs. You want this one first.",
+  "port": 2121,
+  "by": "ps5-payload-dev"
+ },
+ {
+  "id": "klogsrv",
+  "group": "start",
+  "name": "System log (klogsrv)",
+  "desc": "Shows what the PS5 is doing while something loads or crashes.",
+  "port": 3232,
+  "by": "ps5-payload-dev"
+ },
+ {
+  "id": "shsrv",
+  "group": "start",
+  "name": "Shell (shsrv)",
+  "desc": "A command line on the PS5, for people who like one.",
+  "port": 2323,
+  "by": "ps5-payload-dev"
+ },
+ {
+  "id": "elfldr",
+  "group": "start",
+  "name": "ELF loader (elfldr)",
+  "desc": "The part that takes files on port 9021. Send a newer one through the one you have.",
+  "by": "ps5-payload-dev"
+ },
+ {
+  "id": "ps5-payload-manager",
+  "group": "start",
+  "name": "Payload Manager",
+  "desc": "Keeps payloads on the PS5 itself and can load them at every start.",
+  "panel": 8084,
+  "by": "itsPLK"
+ },
+ {
+  "id": "websrv",
+  "group": "start",
+  "name": "Homebrew launcher (websrv)",
+  "desc": "Starts homebrew from a web page, on the PS5 or on your phone.",
+  "panel": 8080,
+  "port": 8080,
+  "by": "ps5-payload-dev"
+ },
+ {
+  "id": "kstuff-ng-14",
+  "group": "jb",
+  "name": "kstuff-ng for firmware 14.xx",
+  "desc": "Kernel patches that homebrew and mounted games rely on. This is the build for 14.xx.",
+  "repo": "EchoStretch/kstuff-ng",
+  "pattern": "^kstuff-14xx\\.elf$",
+  "by": "EchoStretch",
+  "fw": "14"
+ },
+ {
+  "id": "kstuff-ng",
+  "group": "jb",
+  "name": "kstuff-ng",
+  "desc": "The same patches for older firmware. Do not use this one on 14.xx.",
+  "by": "EchoStretch",
+  "notfw": "14"
+ },
+ {
+  "id": "nexhen",
+  "group": "jb",
+  "name": "nexHEN",
+  "desc": "A homebrew enabler with a menu of its own.",
+  "by": "ItsJokerZz"
+ },
+ {
+  "id": "onionhen",
+  "group": "jb",
+  "name": "onionHEN",
+  "desc": "A homebrew enabler with a toolbox on the home screen, cheats and an overlay.",
+  "by": "aydencharles"
+ },
+ {
+  "id": "shadowmount",
+  "group": "jb",
+  "name": "ShadowMountPlus",
+  "desc": "Finds games and homebrew in your folders and puts them on the home screen.",
+  "by": "drakmor"
+ },
+ {
+  "id": "nanodns",
+  "group": "jb",
+  "name": "nanoDNS",
+  "desc": "Blocks the servers the PS5 gets system updates from.",
+  "by": "drakmor"
+ },
+ {
+  "id": "noupdate",
+  "group": "jb",
+  "name": "NoUpdate",
+  "desc": "Another way to keep system updates away.",
+  "by": "zerodayofficial"
+ },
+ {
+  "id": "ps5homescreenmanager",
+  "group": "look",
+  "name": "Home Screen Manager",
+  "desc": "Folders, wallpapers, icons, fonts, music and avatars. The Looks tab works together with it.",
+  "panel": 9797,
+  "by": "lazyboy6791"
+ },
+ {
+  "id": "liveshell",
+  "group": "look",
+  "name": "LiveShell",
+  "desc": "Moving backgrounds for the home screen.",
+  "by": "ZiZc3"
+ },
+ {
+  "id": "ps5-tabshifter",
+  "group": "look",
+  "name": "TabShifter",
+  "desc": "Moves apps between the Games and Media tabs.",
+  "by": "xvvulcanvx"
+ },
+ {
+  "id": "welcomehub",
+  "group": "look",
+  "name": "Welcome Hub",
+  "desc": "Brings the Welcome Hub back on a jailbroken PS5.",
+  "by": "HSgod"
+ },
+ {
+  "id": "perfbar",
+  "group": "speed",
+  "name": "PerfBar",
+  "desc": "FPS, temperatures and load in a bar over your game.",
+  "by": "X1NONs"
+ },
+ {
+  "id": "breeze",
+  "group": "speed",
+  "name": "Breeze",
+  "desc": "Your own fan curve, set from a web page.",
+  "panel": 2878,
+  "by": "MiladRTX"
+ },
+ {
+  "id": "ps5-fan-control",
+  "group": "speed",
+  "name": "Fan control",
+  "desc": "Keeps the fan at the temperature you pick. Small and simple.",
+  "by": "owendswang"
+ },
+ {
+  "id": "vicetuner",
+  "group": "speed",
+  "name": "ViceTuner",
+  "desc": "Frame rate and graphics options for GTA 6.",
+  "by": "HSgod"
+ },
+ {
+  "id": "ps5-fgng",
+  "group": "speed",
+  "name": "FGNG",
+  "desc": "Frame generation for PS5 games.",
+  "by": "Swordpdf"
+ },
+ {
+  "id": "ps5diag",
+  "group": "speed",
+  "name": "PS5Diag",
+  "desc": "Reads the health and sensors of the hardware. It changes nothing.",
+  "by": "tojala1998"
+ },
+ {
+  "id": "cheatrunner",
+  "group": "play",
+  "name": "CheatRunner",
+  "desc": "Cheats and patches for many games, from a web page.",
+  "panel": 9999,
+  "by": "notmaj0r"
+ },
+ {
+  "id": "omnipad-ps5",
+  "group": "play",
+  "name": "OmniPad",
+  "desc": "Play with Xbox, 8BitDo, Switch and other controllers.",
+  "by": "diegobarbosaa"
+ },
+ {
+  "id": "ps5-control-hub",
+  "group": "play",
+  "name": "Control Hub",
+  "desc": "Mouse and keyboard in games that do not support them.",
+  "by": "coru182"
+ },
+ {
+  "id": "poords4",
+  "group": "play",
+  "name": "PoorDS4",
+  "desc": "Use a wireless DualShock 4 in PS5 games.",
+  "by": "ItsBlurf"
+ },
+ {
+  "id": "hearbridge-ps5",
+  "group": "play",
+  "name": "HearBridge",
+  "desc": "Game sound on Bluetooth headphones.",
+  "by": "X-F1REBALL-X"
+ },
+ {
+  "id": "garlic-savemgr",
+  "group": "files",
+  "name": "Garlic Save Manager",
+  "desc": "Manages saves on the PS5 from a web page.",
+  "panel": 8082,
+  "by": "earthonion"
+ },
+ {
+  "id": "ps5save",
+  "group": "files",
+  "name": "PS5Save",
+  "desc": "Copies saves to a USB drive every day, by itself.",
+  "by": "heni0xyz"
+ },
+ {
+  "id": "ps5-web-file-manager",
+  "group": "files",
+  "name": "Web File Manager",
+  "desc": "Files on the PS5 in any browser.",
+  "panel": 8888,
+  "by": "owendswang"
+ },
+ {
+  "id": "ps5-smbd",
+  "group": "files",
+  "name": "Windows shares (smbd)",
+  "desc": "Shows the PS5 storage as a network drive in Windows.",
+  "by": "Marice"
+ },
+ {
+  "id": "ps5-disk-space-analyzer",
+  "group": "files",
+  "name": "Disk Space Analyzer",
+  "desc": "Shows what fills up the storage.",
+  "by": "igorwojda"
+ },
+ {
+  "id": "ps5upload",
+  "group": "files",
+  "name": "PS5Upload",
+  "desc": "The PS5 side of the PS5Upload app, for sending big files.",
+  "by": "phantomptr"
+ },
+ {
+  "id": "unrar_ps5",
+  "group": "files",
+  "name": "UnRAR",
+  "desc": "Unpacks archives on the PS5.",
+  "by": "bizkut"
+ },
+ {
+  "id": "browserps5",
+  "group": "media",
+  "name": "BrowserPS5",
+  "desc": "A full web browser.",
+  "by": "ramalhoboss"
+ },
+ {
+  "id": "ps5-airplay",
+  "group": "media",
+  "name": "AirPlay",
+  "desc": "Mirrors an iPhone, iPad or Mac to the TV.",
+  "by": "rodri0x"
+ },
+ {
+  "id": "bfplayer",
+  "group": "media",
+  "name": "BFplayer",
+  "desc": "Plays video and music files.",
+  "by": "ItsBlurf"
+ },
+ {
+  "id": "hush",
+  "group": "media",
+  "name": "Hush",
+  "desc": "Stops the PS5 from recording your gameplay all the time.",
+  "by": "disco-trooper"
+ }
+]

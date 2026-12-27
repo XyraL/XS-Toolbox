@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>XyraL Toolbox</title>
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-look="vice" data-link="none" data-tab="home">
+<div id="art" aria-hidden="true"><div class="glow"></div><div class="shot"></div></div>
+<header id="top">
+  <div class="bar">
+    <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="xs" x1="0" y1="1" x2="1" y2="0"><stop offset="0"/><stop offset="1"/></linearGradient></defs><path d="M0 6H64L50 25L100 94H36L50 75Z"/><path d="M72 6H100L72 44.5L58 25.2ZM28 94H0L28 55.5L42 74.8Z"/></svg><b>XYRAL</b><span>Toolbox</span><em>Beta</em></div>
+    <button id="console" class="console" aria-haspopup="dialog"></button>
+    <div class="win">
+      <button data-win="min" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+      <button data-win="max" aria-label="Maximize"><svg viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z"/></svg></button>
+      <button data-win="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7"/></svg></button>
+    </div>
+  </div>
+  <div id="tabs" role="tablist" aria-label="Sections"></div>
+</header>
+<main id="main" role="tabpanel" tabindex="-1"></main>
+<div id="jobs" aria-live="polite"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="drop" aria-hidden="true"><div><b></b><span></span></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

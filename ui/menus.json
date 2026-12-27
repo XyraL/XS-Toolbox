@@ -1,0 +1,545 @@
+[
+ {
+  "slug": "xs-gta6-ps5",
+  "name": "GTA 6 Story Mode Menu",
+  "short": "GTA 6",
+  "mode": "Story mode",
+  "tagline": "A story mode mod menu with a Vice City look. God mode, cars, weapons, weather, chaos and hundreds of other options, all from the controller.",
+  "repo": "https://github.com/XyraL/XS-GTA6-PS5",
+  "version": "v0.2",
+  "titleId": "PPSA01547",
+  "firmware": "14.40",
+  "gameVersion": "01.003.001",
+  "warning": "Story mode and offline only, on your own console. Back up your story save first: some options, such as cash and stats, change things the game saves.",
+  "steps": [
+   "Back up your story save in the Games tab.",
+   "Open GTA 6 and load into story mode. If another menu is loaded, close the game and open it again first.",
+   "Press Send. The game then shows which buttons open the menu."
+  ],
+  "after": "Nothing is installed and your game files are not changed. Send it again each time you start the game.",
+  "problems": [
+   [
+    "\"Already running.\"",
+    "It is loaded. Press R3 + D-pad Right in story mode."
+   ],
+   [
+    "\"Story mode did not start. Send the menu again.\"",
+    "Load into story mode, then send the file again."
+   ],
+   [
+    "\"The menu could not be loaded. See loader.log.\"",
+    "Your game version or copy is probably not supported. The log at /data/xyralscripts/loader.log says why."
+   ]
+  ],
+  "controls": [
+   [
+    [
+     "R3",
+     "D-pad Right"
+    ],
+    "Open or close the menu"
+   ],
+   [
+    [
+     "R3",
+     "D-pad Left"
+    ],
+    "The quick wheel, while D-pad Left is held"
+   ],
+   [
+    [
+     "D-pad Up / Down"
+    ],
+    "Move"
+   ],
+   [
+    [
+     "D-pad Left / Right"
+    ],
+    "Change a value"
+   ],
+   [
+    [
+     "Cross"
+    ],
+    "Choose"
+   ],
+   [
+    [
+     "Circle"
+    ],
+    "Go back"
+   ],
+   [
+    [
+     "Triangle"
+    ],
+    "Put the row on the quick wheel, or take it off"
+   ],
+   [
+    [
+     "L1 / R1"
+    ],
+    "The previous or next section"
+   ],
+   [
+    [
+     "R3"
+    ],
+    "Search the menu"
+   ]
+  ],
+  "contents": [
+   [
+    "Self",
+    "God mode, health, movement, flying, abilities, forcefield, body and face shape, outfits and other characters"
+   ],
+   [
+    "Stats",
+    "Cash, bank, relationship, and the profile and fitness of Jason and Lucia"
+   ],
+   [
+    "Wanted Level",
+    "Set, clear or freeze the wanted level, and what the police do"
+   ],
+   [
+    "Vehicle",
+    "Spawn, customize, paint, handling, driving, protection and towing"
+   ],
+   [
+    "Teleport",
+    "The waypoint, many places, hidden maps and your own saved locations"
+   ],
+   [
+    "Weapon",
+    "Give weapons, ammo, aimbot, special bullets and fun guns"
+   ],
+   [
+    "World",
+    "Weather, time, gravity, traffic, chaos and zombies"
+   ],
+   [
+    "Object Spooner",
+    "Place objects, people and animals"
+   ],
+   [
+    "Bodyguard",
+    "Guards with formations and weapons, attackers and pets"
+   ],
+   [
+    "Animations and particles",
+    "Play animations and effects"
+   ],
+   [
+    "Misc",
+    "HUD, camera and screen effects"
+   ],
+   [
+    "Settings",
+    "Themes, fonts, size, position, hotkeys, the quick wheel and the buttons that open the menu"
+   ]
+  ],
+  "highlights": [
+   [
+    "One-tap modes",
+    "Untouchable, Gun show, Street racer and Superhero each switch on several mods at once."
+   ],
+   [
+    "Chaos Roulette",
+    "A countdown on the screen, then something random: a free car, fireworks, flying cars, three stars."
+   ],
+   [
+    "Six menu looks",
+    "Vice Dock, Neon Night, Stealth, Two panels, One panel and First version, in one press."
+   ],
+   [
+    "Live themes",
+    "Menu colours that move: Vice sunset, RGB, Pulse and Police."
+   ]
+  ],
+  "credits": [
+   [
+    "James St-Pierre (jamesst20)",
+    "OpenLeonidaMenu, which this menu is built on",
+    "https://github.com/jamesst20/OpenLeonidaMenu"
+   ],
+   [
+    "XyraLScripts",
+    "The look, the themes and the XyraL Menu",
+    ""
+   ]
+  ],
+  "legal": "Unofficial fan project, not affiliated with Rockstar Games, Take-Two or Sony. Grand Theft Auto artwork and logos belong to Rockstar Games. Use it at your own risk.",
+  "open": [
+   "R3",
+   "D-pad Right"
+  ],
+  "accentHex": {
+   "a": "#ff7ab8",
+   "b": "#ff9a5f"
+  },
+  "log": "/data/xyralscripts/loader.log",
+  "art": "img/gta6.jpg",
+  "logo": "img/gta6-logo.webp",
+  "pos": "72% 14%",
+  "page": "https://xyralscripts.dev/xs-gta6-ps5",
+  "when": "open"
+ },
+ {
+  "slug": "xs-bo2-zombies-ps5",
+  "name": "Black Ops II Zombies Menu",
+  "short": "BO2 Zombies",
+  "mode": "Zombies",
+  "tagline": "Hells Vengeance v2, running on the native PS5 version of Black Ops II. Godmode, perks, Pack-a-Punched guns, forge and more.",
+  "repo": "https://github.com/XyraL/XS-BO2-Zombies-PS5",
+  "version": "v0.1",
+  "titleId": "PPSA34502",
+  "firmware": "14.40",
+  "gameVersion": "01.010.000",
+  "warning": "Offline only. Stay signed out of PSN and don't take this into online lobbies. Modding online can get your account or console banned.",
+  "steps": [
+   "Close Black Ops II if it is open.",
+   "Press Send, and wait for \"XyraLScripts BO2 v0.1 ready\" on the PS5.",
+   "Open Black Ops II and go into Zombies within 5 minutes.",
+   "Wait for \"XyraLScripts loaded\", then start a match. Solo on Town is a good first test."
+  ],
+  "after": "Nothing is installed and your game files aren't changed. Inject it again each time you want to play with the menu.",
+  "problems": [
+   [
+    "\"Already running\"",
+    "It's already loaded. Just open Zombies."
+   ],
+   [
+    "\"Timed out waiting for BO2 Zombies\"",
+    "Zombies wasn't opened within 5 minutes. Inject it again."
+   ],
+   [
+    "\"Already hooked\"",
+    "Close Black Ops II, then inject again."
+   ],
+   [
+    "\"Game code can't be changed\" or \"not patching\"",
+    "Your game version or firmware probably isn't supported. Check the table on this page."
+   ],
+   [
+    "An older or different menu opens",
+    "Delete /data/DeadOps/t6_zm/_clientids.gsc from the PS5. A compiled script there replaces the built-in menu."
+   ]
+  ],
+  "controls": [
+   [
+    [
+     "L2",
+     "R3"
+    ],
+    "Open the menu"
+   ],
+   [
+    [
+     "D-pad Up / Down"
+    ],
+    "Move"
+   ],
+   [
+    [
+     "Square"
+    ],
+    "Select"
+   ],
+   [
+    [
+     "Circle"
+    ],
+    "Back, or close the menu"
+   ]
+  ],
+  "contents": [
+   [
+    "Main Mods",
+    "Godmode, unlimited ammo, score, third person, invisible, save and load position, field of view, health"
+   ],
+   [
+    "Weapons",
+    "Weapon list, Pack-a-Punched guns, camos, Origins staffs, modded guns and bullets"
+   ],
+   [
+    "Perks and Power Ups",
+    "Give yourself any of them"
+   ],
+   [
+    "Zombies",
+    "Kill all, freeze, speed, headless, crawlers, disable spawns, drops"
+   ],
+   [
+    "Game Settings",
+    "Gravity, super jump, super speed, open all doors, turn on power, round editor, time scale, gun game"
+   ],
+   [
+    "Costs",
+    "Mystery box, doors and debris"
+   ],
+   [
+    "Teleports",
+    "Spots on each map"
+   ],
+   [
+    "Forge",
+    "Models, stairs, platforms, bunkers and more"
+   ],
+   [
+    "Fun Mods, Models, Messages and Aimbot",
+    "The rest of the toys"
+   ],
+   [
+    "Players",
+    "Options for one player or everyone in your match"
+   ],
+   [
+    "Menu Settings",
+    "Themes, colours, scroller, position"
+   ]
+  ],
+  "highlights": [
+   [
+    "Main mods",
+    "Godmode, unlimited ammo, score, third person, invisible, save and load position."
+   ],
+   [
+    "Every perk and power up",
+    "Give yourself any of them, whenever you want."
+   ],
+   [
+    "Forge",
+    "Spawn models, stairs, platforms and bunkers."
+   ],
+   [
+    "Gun game and round editor",
+    "Change the round, gravity, speed and time scale."
+   ]
+  ],
+  "credits": [
+   [
+    "AlexibuscusGaming",
+    "Hells Vengeance v2, the original menu",
+    ""
+   ],
+   [
+    "LIGERO / ByGrEk",
+    "PS4 port of the menu",
+    ""
+   ],
+   [
+    "ItsJokerZz",
+    "DeadOps",
+    "https://github.com/ItsJokerZz/DeadOps"
+   ],
+   [
+    "TheRealRetro",
+    "The PS5 loader this one is based on",
+    "https://github.com/TheRealRetro/BO2-PS5-Mod-Menu"
+   ],
+   [
+    "xensik",
+    "gsc-tool, the script compiler",
+    "https://github.com/xensik/gsc-tool"
+   ],
+   [
+    "ps5-payload-dev",
+    "PS5 payload SDK",
+    "https://github.com/ps5-payload-dev/sdk"
+   ],
+   [
+    "XyraLScripts",
+    "PS5 14.40 support and this version of the menu",
+    ""
+   ]
+  ],
+  "legal": "Unofficial fan project, not affiliated with Activision, Treyarch or Sony. Call of Duty artwork and logos belong to Activision. No game files are included. Use it at your own risk.",
+  "open": [
+   "L2",
+   "R3"
+  ],
+  "accentHex": {
+   "a": "#ff9340",
+   "b": "#e2580c"
+  },
+  "log": "/data/DeadOps/log.txt",
+  "art": "img/bo2-zombies.jpg",
+  "logo": "img/bo2-logo.webp",
+  "pos": "60% 40%",
+  "page": "https://xyralscripts.dev/xs-bo2-zombies-ps5",
+  "when": "closed"
+ },
+ {
+  "slug": "xs-bo2-multiplayer-ps5",
+  "name": "Black Ops II Multiplayer Menu",
+  "short": "BO2 Multiplayer",
+  "mode": "Multiplayer",
+  "tagline": "Jiggy Menu v4.5 for offline, bot and private matches. Noclip, weapons, killstreaks, aimbots, bots and match settings.",
+  "repo": "https://github.com/XyraL/XS-BO2-Multiplayer-PS5",
+  "version": "v0.1",
+  "titleId": "PPSA34502",
+  "firmware": "14.40",
+  "gameVersion": "01.010.000",
+  "warning": "Offline, bot and private matches only. Stay signed out of PSN and don't take this into public matches. Modding online can get your account or console banned. The menu is set not to start in public matches, but that hasn't been tested, so don't rely on it.",
+  "steps": [
+   "Close Black Ops II if it is open.",
+   "Press Send, and wait for \"BO2 MP offline menu ready\" on the PS5.",
+   "Open Black Ops II and go into Multiplayer within 5 minutes.",
+   "Wait for \"Menu loaded\", then start an offline or private match with bots."
+  ],
+  "after": "Nothing is installed and your game files aren't changed. Inject it again each time you want to play with the menu.",
+  "problems": [
+   [
+    "\"Already running\"",
+    "It's already loaded. Just open Multiplayer."
+   ],
+   [
+    "\"Timed out waiting for BO2 Multiplayer\"",
+    "Multiplayer wasn't opened within 5 minutes. Inject it again."
+   ],
+   [
+    "\"Already hooked\"",
+    "Close Black Ops II, then inject again."
+   ],
+   [
+    "\"Game code can't be changed\" or \"not patching\"",
+    "Your game version or firmware probably isn't supported. Check the table on this page."
+   ],
+   [
+    "The menu doesn't open in a match",
+    "It won't start in public matches. Use an offline or private match."
+   ]
+  ],
+  "controls": [
+   [
+    [
+     "L2",
+     "R3"
+    ],
+    "Open the menu"
+   ],
+   [
+    [
+     "D-pad Up / Down"
+    ],
+    "Move"
+   ],
+   [
+    [
+     "Cross"
+    ],
+    "Select"
+   ],
+   [
+    [
+     "Square"
+    ],
+    "Back, or close the menu"
+   ]
+  ],
+  "contents": [
+   [
+    "Main Mods",
+    "Godmode, infinite ammo, speed, invisibility, noclip and more"
+   ],
+   [
+    "Weapons",
+    "Weapons, camos, bullets"
+   ],
+   [
+    "Killstreaks, Spawnables and Models",
+    "Call in, spawn and wear"
+   ],
+   [
+    "Aimbots and Bullets",
+    "For matches against bots and friends"
+   ],
+   [
+    "Maps, Visions, Player Effects and Sounds",
+    "Change how it looks and sounds"
+   ],
+   [
+    "Game Settings and Host Only",
+    "Match settings and bots"
+   ],
+   [
+    "Messages",
+    "Text for everyone in the match, plus menu credits"
+   ],
+   [
+    "Team Mods, Clients Menu and All Clients",
+    "Options for the players in your match"
+   ],
+   [
+    "Menu Settings",
+    "Colours and position"
+   ]
+  ],
+  "highlights": [
+   [
+    "Main mods",
+    "Godmode, infinite ammo, speed, invisibility and noclip."
+   ],
+   [
+    "Killstreaks and spawnables",
+    "Call in what you want, when you want it."
+   ],
+   [
+    "Aimbots and bullets",
+    "Plus weapons, camos, visions and player effects."
+   ],
+   [
+    "Bots and match settings",
+    "Set up a private match the way you like it."
+   ]
+  ],
+  "credits": [
+   [
+    "JiggyMods",
+    "Jiggy Menu, the original menu",
+    ""
+   ],
+   [
+    "ItsJokerZz",
+    "DeadOps",
+    "https://github.com/ItsJokerZz/DeadOps"
+   ],
+   [
+    "TheRealRetro",
+    "The PS5 loader this one is based on",
+    "https://github.com/TheRealRetro/BO2-PS5-Mod-Menu"
+   ],
+   [
+    "xensik",
+    "gsc-tool, the script compiler",
+    "https://github.com/xensik/gsc-tool"
+   ],
+   [
+    "ps5-payload-dev",
+    "PS5 payload SDK",
+    "https://github.com/ps5-payload-dev/sdk"
+   ],
+   [
+    "XyraLScripts",
+    "PS5 14.40 support and this version of the menu",
+    ""
+   ]
+  ],
+  "legal": "Unofficial fan project, not affiliated with Activision, Treyarch or Sony. Call of Duty artwork and logos belong to Activision. No game files are included. Use it at your own risk.",
+  "open": [
+   "L2",
+   "R3"
+  ],
+  "accentHex": {
+   "a": "#ffb45a",
+   "b": "#d9731a"
+  },
+  "log": "/data/DeadOps/log-mp.txt",
+  "art": "img/bo2-multiplayer.jpg",
+  "logo": "img/bo2-logo.webp",
+  "pos": "30% 30%",
+  "page": "https://xyralscripts.dev/xs-bo2-multiplayer-ps5",
+  "when": "closed"
+ }
+]

@@ -1,0 +1,65 @@
+// What there is to send, where it comes from, and which version is newest.
+import { S, call, tell, toast, run, save } from './core.js';
+import { send, firmware } from './console.js';
+
+export const GROUPS = { start: 'Start here', jb: 'Jailbreak helpers', look: 'Home screen', speed: 'Speed and cooling', play: 'Play', files: 'Files and saves', media: 'Media', mine: 'Added by you', all: 'Community list' };
+
+/** Our own list, with the version and address from where each one is published. */
+export function item(c) {
+  if (c.repo) { const r = S.rel[c.repo + '|' + (c.pattern ?? '')]; return { ...c, version: r?.version, url: r?.url, file: r?.file, sha256: r?.sha256, date: r?.date, notes: r?.notes, source: 'https://github.com/' + c.repo }; }
+  const x = S.index.get(c.id); return { ...c, version: x?.version, url: x?.url, file: x?.filename, sha256: x?.checksum, date: x?.last_update, source: x?.source };
+}
+export const menuItem = m => { const r = S.rel[m.repo + '|']; return { id: m.slug, name: m.short + (m.short.includes(m.mode) ? '' : ' ' + m.mode.toLowerCase()) + ' menu', menu: m, version: r?.version, url: r?.url, file: r?.file, sha256: r?.sha256, date: r?.date, downloads: r?.downloads, notes: r?.notes, source: m.repo }; };
+export const mine = () => (S.settings.repos ?? []).map(r => item({ ...r, group: 'mine', by: r.repo.split('/')[0] }));
+export const community = () => [...S.index.values()].filter(x => !S.catalog.some(c => c.id === x.id)).map(x => ({ id: x.id, group: 'all', name: x.name, desc: x.description || 'No description.', by: x.author, version: x.version, url: x.url, file: x.filename, sha256: x.checksum, date: x.last_update, source: x.source }));
+export const allItems = () => [...S.menus.map(menuItem), ...S.catalog.map(item), ...mine(), ...community().filter(c => S.lib[c.id])];
+export const byId = id => allItems().find(x => x.id === id) ?? community().find(x => x.id === id);
+
+// A newer version of this app. It only says so: the download is on the release page.
+const APP = 'XyraL/XS-Toolbox', nums = v => (String(v).match(/\d+/g) ?? []).slice(0, 3).map(Number); let told = '';
+const newer = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
+async function lookForApp(force) {
+  const r = await call('release', { repo: APP, pattern: '\\.exe$', force }).catch(() => null); S.app = r && newer(r.version, S.version) ? r : null;
+  if (S.app && told !== r.version) { told = r.version; toast(`XyraL Toolbox ${r.version} is out.`, 'ok', ['See what is new', getApp]); }
+}
+export const getApp = () => call('url', { url: S.app.page });
+
+let last = 0; export const checkedAt = () => last;
+export async function refresh(force) {
+  const repos = [...S.menus.map(m => [m.repo, null]), ...S.catalog.filter(c => c.repo).map(c => [c.repo, c.pattern]), ...(S.settings.repos ?? []).map(r => [r.repo, r.pattern])];
+  const r = await Promise.allSettled([
+    call('catalog', { force }).then(l => { S.index = new Map(l.map(x => [x.id, x])); }),
+    lookForApp(force),
+    call('menus').then(l => { if (Array.isArray(l) && l.length && l.every(m => m.slug && m.titleId && Array.isArray(m.steps))) S.menus = l; }),
+    ...repos.map(([repo, pattern]) => call('release', { repo, pattern, force }).then(x => { if (x) S.rel[repo + '|' + (pattern ?? '')] = x; }))]);
+  last = Date.now(); tell('index');
+  const bad = r.find(x => x.status === 'rejected'); if (bad) throw bad.reason;
+}
+
+/** Does this menu fit this PS5? Each line is yes, no, or not known. */
+export function fit(m) {
+  const fw = firmware(), s = S.status, g = S.games.get(m.titleId), running = s?.titleId === m.titleId, shut = m.when === 'closed';
+  return [
+    { ok: fw == null ? null : fw === m.firmware, yes: `Firmware ${m.firmware}`, no: `Your firmware is ${fw}. The menu was tested on ${m.firmware} only.`, un: `Tested on firmware ${m.firmware}. Yours is not known yet.` },
+    { ok: S.games.size === 0 && !g ? null : !!g, yes: `${m.titleId} is installed`, no: `${m.titleId} is not among your installed games. Another region's copy has another ID.`, un: `Made for ${m.titleId}. Connect the file server to check yours.` },
+    { ok: !g?.version ? null : g.version === m.gameVersion, yes: `Game version ${m.gameVersion}`, no: `Your game is version ${g?.version}. The menu is made for ${m.gameVersion}.`, un: `Made for game version ${m.gameVersion}.` },
+    { ok: !s?.detail ? null : shut ? !running : running, live: true, yes: shut ? 'The game is closed, as it should be' : 'The game is running', no: shut ? 'Close the game first, then send the menu.' : 'Open the game first, then send the menu.', un: shut ? 'The game has to be closed when you send.' : 'The game has to be open when you send.' }];
+}
+
+// "Send when the game starts": one menu, one time, while the app is open.
+export const arm = slug => { S.armed = slug; tell('armed'); };
+let sending = false;
+export function menuTick() {
+  const m = S.menus.find(m => m.slug === S.armed); if (!m || sending || S.status?.titleId !== m.titleId) return;
+  sending = true; toast(`${m.short} has started. The menu goes over in 10 seconds.`);
+  setTimeout(() => { sending = false; if (S.armed !== m.slug) return; arm(null); if (S.status?.titleId !== m.titleId) return toast(`${m.short} was closed again, so nothing was sent.`, 'bad'); run(() => send(menuItem(m))); }, 10000);
+}
+
+/** The menu that the app is about right now: the one that was picked, unless another game with a menu is running. */
+let ran;
+export function current() {
+  const t = S.status?.titleId;
+  if (t && t !== ran && S.menus.some(m => m.titleId === t) && S.menus.find(m => m.slug === S.menu)?.titleId !== t) S.menu = S.menus.find(m => m.titleId === t).slug;
+  ran = t; return S.menus.find(m => m.slug === (S.menu ?? S.settings.menu)) ?? S.menus[0];
+}
+export function choose(m) { S.menu = m.slug; S.settings.menu = m.slug; save(); tell('menu'); }
