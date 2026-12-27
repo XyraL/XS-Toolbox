@@ -6,7 +6,7 @@
   "mode": "Story mode",
   "tagline": "A story mode mod menu with a Vice City look. God mode, cars, weapons, weather, chaos and hundreds of other options, all from the controller.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
-  "version": "v0.2",
+  "version": "v0.3",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -15,13 +15,25 @@
     "titleId": "PPSA38500",
     "firmware": "14.42",
     "gameVersion": "01.002.001",
+    "gameVersions": [
+     "01.003.001",
+     "01.002.001"
+    ],
     "by": "zodyking"
+   },
+   {
+    "titleId": "PPSA29660",
+    "firmware": "14.40",
+    "gameVersion": "01.003.001",
+    "gameVersions": [
+     "01.003.001"
+    ]
    }
   ],
   "warning": "Story mode and offline only, on your own console. Back up your story save first: some options, such as cash and stats, change things the game saves.",
   "steps": [
    "Back up your story save in the Games tab.",
-   "Open GTA 6 and load into story mode. If another menu is loaded, close the game and open it again first.",
+   "Open GTA 6 and load all the way into story mode. If another menu is loaded, close the game and open it again first. With a retail (PSN) copy, send kstuff before the menu.",
    "Press Send. The game then shows which buttons open the menu."
   ],
   "after": "Nothing is installed and your game files are not changed. Send it again each time you start the game.",
@@ -33,6 +45,10 @@
    [
     "\"Story mode did not start. Send the menu again.\"",
     "Load into story mode, then send the file again."
+   ],
+   [
+    "\"This copy of the game needs kstuff.\"",
+    "You have a retail copy. Send kstuff, then send the menu again."
    ],
    [
     "\"The menu could not be loaded. See loader.log.\"",
@@ -154,7 +170,15 @@
    ],
    [
     "Chaos Roulette",
-    "A countdown on the screen, then something random: a free car, fireworks, flying cars, three stars."
+    "A countdown on the screen, then something random: a free car, fireworks, flying cars, three stars. Or make your own list."
+   ],
+   [
+    "Race & Stunt Maker",
+    "Drop gates, place ramps and containers, then race your best time. It keeps five tracks."
+   ],
+   [
+    "Photo Mode",
+    "The world stands still while you fly around with a camera: zoom, tilt, filters and cinema bars."
    ],
    [
     "Six menu looks",
@@ -191,7 +215,15 @@
   "logo": "img/gta6-logo.webp",
   "pos": "72% 14%",
   "page": "https://xyralscripts.dev/xs-gta6-ps5",
-  "when": "open"
+  "when": "open",
+  "range": [
+   "14.40",
+   "14.42"
+  ],
+  "gameVersions": [
+   "01.003.001",
+   "01.002.001"
+  ]
  },
  {
   "slug": "xs-bo3-zombies-ps5",
