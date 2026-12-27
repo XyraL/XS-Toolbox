@@ -7,12 +7,18 @@ import payloads from './payloads.js';
 import sendTab, { addFiles } from './send.js';
 import files, { uploadHere } from './files.js';
 import games from './games.js';
+import captures from './captures.js';
+import { openPalette, setTabs } from './palette.js';
+import { installFiles } from './play.js';
+import './auto.js';
 import looks, { takePicture } from './looks.js';
 import logs from './logs.js';
 import tools from './tools.js';
+import { updates } from './boot.js';
 import settings from './settings.js';
+import { start as startCopies } from './copies.js';
 
-const TABS = [home, menus, payloads, sendTab, files, games, looks, logs, tools, settings];
+const TABS = [home, menus, payloads, sendTab, files, games, captures, looks, logs, tools, settings];
 const main = document.getElementById('main'), bar = document.getElementById('tabs'); let now, leave;
 
 export function go(id, arg) {
@@ -22,7 +28,7 @@ export function go(id, arg) {
   const page = h('div.page', { class: 'p-' + t.id }); fill(main, page); main.scrollTop = 0;
   leave = t.view(page, arg); drawArt();
 }
-on('go', ([id, arg]) => go(id, arg));
+on('go', ([id, arg]) => go(id, arg)); on('hint', t => toast(t, 'bad')); setTabs(TABS); document.getElementById('find').onclick = openPalette;
 
 bar.append(...TABS.map(t => h('button', { type: 'button', role: 'tab', 'data-id': t.id, onclick: () => go(t.id) }, icon(t.id), h('span', t.label), h('em.count'))));
 bar.addEventListener('keydown', e => {
@@ -53,9 +59,9 @@ function drawHead() {
   const line = { none: 'Pick your PS5', asking: 'Asking…', off: 'Not answering', rest: 'In rest mode', on: firmware() ? 'Firmware ' + firmware() : 'Connected' }[link];
   fill(chip, h('i.lamp'), h('span', h('b', S.settings.ip ? name() : 'No PS5 yet'), h('small', line)));
   const el = document.getElementById('hero'); if (el) hero(el);
-  const up = allItems().filter(stale).length, c = bar.querySelector('[data-id=payloads] .count'); c.textContent = up || ''; c.title = up ? `${up} updates` : '';
+  const up = new Set([...allItems().filter(stale).map(i => i.id), ...updates().map(u => u.x.key ?? u.x.path)]).size, c = bar.querySelector('[data-id=payloads] .count'); c.textContent = up || ''; c.title = up ? `${up} updates` : '';
 }
-['status', 'lib', 'index', 'console', 'armed', 'menu'].forEach(e => on(e, drawHead));
+['status', 'lib', 'index', 'console', 'armed', 'menu', 'boot'].forEach(e => on(e, drawHead));
 on('status', menuTick);
 
 document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => call('window', { do: b.dataset.win }));
@@ -78,16 +84,17 @@ addEventListener('drop', e => {
   run(async () => {
     const l = await call('dropped', { paths: [] }, f);
     if (now.id === 'files' && S.status?.ftp) return uploadHere(l.map(x => x.path));
+    if (now.id !== 'files' && l.length && l.every(x => /\.pkg$/i.test(x.path))) return installFiles(l.map(x => x.path));
     const only = l.filter(x => !x.dir).map(x => x.path); if (!only.length) return toast('Drop a file to send. To copy a whole folder, open Files first.', 'bad');
     go('send'); await addFiles(only);
   });
 });
 
-const i = await call('init');
+const i = await call('init'); S.helper = i.helper; S.known = i.known ?? {};
 Object.assign(S, { version: i.version, settings: i.settings, lib: i.library, folders: i.folders });
 applyLook();
 const j = async f => (await fetch(f)).json(); [S.catalog, S.menus] = await Promise.all([j('catalog.json'), j('menus.json')]);
 drawHead(); go('home');
 if (i.start) { go('send'); run(() => addFiles([i.start])); }
-run(check); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
+run(startCopies); run(check); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
 document.body.classList.add('awake');

@@ -15,6 +15,9 @@ namespace XyraL.Toolbox.Engine
     /// <summary>A problem the person can do something about. The message is shown as it is.</summary>
     public class UserError : Exception { public UserError(string m) : base(m) { } }
 
+    /// <summary>The PS5 could not be reached, or went away halfway. Trying again later can help.</summary>
+    public class LinkError : UserError { public LinkError(string m) : base(m) { } }
+
     public static class Net
     {
         /// <summary>Connects within the time given, or throws a UserError.</summary>
@@ -29,7 +32,7 @@ namespace XyraL.Toolbox.Engine
                 {
                     _ = t.ContinueWith(x => { var _ = x.Exception; }, TaskScheduler.Default);
                     ct.ThrowIfCancellationRequested();
-                    throw new UserError($"The PS5 at {host} did not answer. Check that it is on, and on the same network as this PC.");
+                    throw new LinkError($"The PS5 at {host} did not answer. Check that it is on, and on the same network as this PC.");
                 }
                 await t.ConfigureAwait(false);
                 return c;
@@ -37,7 +40,7 @@ namespace XyraL.Toolbox.Engine
             catch (SocketException)
             {
                 c.Dispose();
-                throw new UserError(whenRefused ?? $"Nothing is listening on port {port} of {host}.");
+                throw new LinkError(whenRefused ?? $"Nothing is listening on port {port} of {host}.");
             }
             catch { c.Dispose(); throw; }
         }
@@ -69,6 +72,8 @@ namespace XyraL.Toolbox.Engine
             using (var s = File.OpenRead(path)) using (var h = SHA256.Create())
                 return string.Concat(h.ComputeHash(s).Select(b => b.ToString("x2")));
         }
+
+        public static string Hash(string text) { using (var h = SHA256.Create()) return string.Concat(h.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text)).Select(b => b.ToString("x2"))); }
 
         static readonly HashSet<string> Reserved = new HashSet<string>(
             new[] { "CON", "PRN", "AUX", "NUL" }.Concat(Enumerable.Range(1, 9).SelectMany(i => new[] { "COM" + i, "LPT" + i })), StringComparer.OrdinalIgnoreCase);
@@ -142,7 +147,7 @@ namespace XyraL.Toolbox.Engine
             else if (m == 0xEEF51454) { kind = "PS5 SELF"; ok = true; }
             else if (m == 0x1D3D154F) { kind = "PS4 SELF"; ok = true; }
             else if (n >= 2 && b[0] == 'P' && b[1] == 'K') { kind = "zip"; note = "This is a zip file. Unpack it first, then send the .elf inside."; }
-            else if (m == 0x544E437F) { kind = "pkg"; note = "This is a .pkg, which gets installed and not sent. Copy it over in Files instead."; }
+            else if (m == 0x544E437F) { kind = "pkg"; note = "This is a .pkg, which gets installed and not sent. Use Install a .pkg in the Games tab."; }
             else note = "This does not look like a PS5 payload. The ELF loader will most likely refuse it.";
             return new { path, name = f.Name, size = f.Length, kind, ok, note, sha256 = f.Length < 400_000_000 ? Files.Sha256(path) : null };
         }

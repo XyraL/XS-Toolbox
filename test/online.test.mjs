@@ -7,5 +7,8 @@ try {
     for (const id of ['ftpsrv', 'klogsrv', 'ps5homescreenmanager']) { try { await c.download(d.byId(id)); out.got[id] = S.lib[id]; } catch (e) { out.got[id] = e.message; } }
     for (const m of S.menus) { const it = d.menuItem(m); try { await c.download(it); out.got[it.id] = S.lib[it.id]; } catch (e) { out.got[it.id] = e.message; } } return out; });
   for (const [k, g] of Object.entries(r.got)) { const good = g.path && g.checked && fs.readFileSync(g.path).readUInt32LE(0) === 0x464c457f && crypto.createHash('sha256').update(fs.readFileSync(g.path)).digest('hex') === g.sha256; if (!good) bad++; console.log(good ? 'ok  ' : 'FAIL', k, g.version ?? g, g.sha256?.slice(0, 12) ?? ''); }
+  // Real files from older releases, told by their published fingerprints. The last one was never published.
+  const old = await a.page.evaluate(async () => { const { call } = await import('./core.js'), o = []; for (const [repo, sha] of [['ps5-payload-dev/ftpsrv', '8f305a959fb9d70fd8d52ba88409e0d5a1632e83d4ecdd38646a0a33e54089da'], ['ps5-payload-dev/klogsrv', '3145d87ca89b2b7b09c02e71ed3128a6d14ac633c1ca82229f6cf41a6b85678d'], ['ps5-payload-dev/ftpsrv', '0'.repeat(64)]]) o.push(await call('version', { repo, sha }).catch(e => e.message)); return o; });
+  if (JSON.stringify(old) !== '["v0.20","v0.7.1",null]') bad++; console.log('old versions', JSON.stringify(old));
   console.log(JSON.stringify({ ...r, got: undefined })); console.log('errors', a.errs);
 } finally { await a.stop(); } process.exitCode = bad ? 1 : 0;

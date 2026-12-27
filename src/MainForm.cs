@@ -42,6 +42,8 @@ namespace XyraL.Toolbox
             {
                 if (_bridge.Busy > 0 && e.CloseReason == CloseReason.UserClosing &&
                     MessageBox.Show(this, "Something is still being copied or sent. Close anyway?", "XyraL Toolbox", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) e.Cancel = true;
+                else if (_bridge.Copying && e.CloseReason == CloseReason.UserClosing && !_hidden &&
+                    MessageBox.Show(this, "A copy is still running. It stops now, and you can continue it the next time you open the app.\n\nClose the app?", "XyraL Toolbox", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) e.Cancel = true;
             };
             FormClosed += (s, e) => _bridge.Dispose();
         }
@@ -97,9 +99,9 @@ namespace XyraL.Toolbox
             if (u.Scheme == "blob" || u.Scheme == "data") return;
             if (u.GetLeftPart(UriPartial.Authority) + "/" == Origin)
             {
-                if (path.StartsWith("icons/"))
+                if (path.StartsWith("icons/") || path.StartsWith("shots/"))
                 {
-                    var f = Path.Combine(Program.Home, "icons", Files.SafeName(path.Substring(6)));
+                    var f = Path.Combine(Program.Home, path.Substring(0, 5), Files.SafeName(path.Substring(6)));
                     if (File.Exists(f)) b = File.ReadAllBytes(f);
                 }
                 else b = Program.Resource("ui/" + path);
@@ -115,6 +117,14 @@ namespace XyraL.Toolbox
             if (IsDisposed || !IsHandleCreated) return;
             try { BeginInvoke((Action)(() => { if (!IsDisposed) _web.CoreWebView2?.PostWebMessageAsJson(json); })); } catch (InvalidOperationException) { }
         }
+
+        /// <summary>Keeps Windows from going to sleep in the middle of a long copy. The screen may still turn off.</summary>
+        public void StayAwake(bool on)
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            try { BeginInvoke((Action)(() => SetThreadExecutionState(on ? 0x80000001 : 0x80000000))); } catch (InvalidOperationException) { }
+        }
+        [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
 
         /// <summary>Opens a web page in the person's own browser. Only https, so nothing here can start a program.</summary>
         public static void Open(string url)

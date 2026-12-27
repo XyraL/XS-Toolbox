@@ -12,4 +12,6 @@ XyraL Toolbox is under the MIT licence, see [LICENSE](LICENSE). These parts insi
 
 The MIT licence does not cover the game pictures and logos in `ui/img`. Grand Theft Auto belongs to Rockstar Games and Take-Two. Call of Duty and Black Ops belong to Activision.
 
+`helper/` is a program of its own, the payload that the app sends to the PS5. It is under GPL-3.0-or-later, see [helper/LICENSE](helper/LICENSE), because it is linked with the start-up code of the [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk). The app carries the built file and talks to it over the network. Its full source is in that folder.
+
 The payloads in the list are not part of this project. The app downloads each one from its own maker, and each has its own licence.

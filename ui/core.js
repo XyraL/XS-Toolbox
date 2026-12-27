@@ -1,5 +1,5 @@
 // The parts every tab uses: talking to the app, building elements, messages, dialogs and jobs.
-export const S = { settings: {}, lib: {}, status: null, catalog: [], index: new Map(), menus: [], rel: {}, games: new Map(), output: [], jobs: new Map(), folders: {}, version: '' };
+export const S = { settings: {}, lib: {}, status: null, catalog: [], index: new Map(), menus: [], rel: {}, games: new Map(), output: [], known: {}, boot: null, jobs: new Map(), folders: {}, version: '' };
 
 let n = 0; const waiting = new Map(), hears = {};
 const host = window.chrome?.webview;
@@ -43,13 +43,14 @@ export function h(tag, p, ...kids) {
 }
 
 const I = {
+  console: 'M4 5h16v11H4zM8 20h8M12 16v4',
   home: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', menus: 'M7 8h10a5 5 0 0 1 4.6 7l-1 2.5a2 2 0 0 1-3.4.6L15 15H9l-2.200 3.100a2 2 0 0 1-3.400-.6l-1-2.500A5 5 0 0 1 7 8zM7 10.500v3M5.500 12h3M16.500 11h.01M18.500 13h.01',
   payloads: 'M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10', send: 'M4 12 20 4l-5 16-4-6zM11 14l9-10', files: 'M3 6h6l2 2h10v11H3z', games: 'M5 4h14v16H5zM9 4v6l2-1.500L13 10V4',
   looks: 'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-1-1.500-1-2.500 1-1.500 2-1.500h2a4 4 0 0 0 4-4c0-4.500-4-8-9-8zM7.500 11h.01M10 7.500h.01M14.500 7.500h.01', logs: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
   tools: 'M4 6h16v12H4zM7 10l2.500 2L7 14M12 14h4', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4',
   down: 'M12 4v11M7 11l5 5 5-5M5 20h14', up: 'M12 20V9M7 13l5-5 5 5M5 4h14', refresh: 'M20 11a8 8 0 1 0-2 6M20 5v6h-6', star: 'm12 3 2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300 7.600 14 3 9.600l6.300-.8z',
   plus: 'M12 5v14M5 12h14', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', folder: 'M3 6h6l2 2h10v11H3z', file: 'M6 3h8l4 4v14H6zM14 3v4h4', back: 'M14 6l-6 6 6 6', x: 'm6 6 12 12M18 6 6 18', ok: 'm5 12 5 5 9-10',
-  warn: 'M12 4 2.500 20h19zM12 10v4M12 17h.01', play: 'M8 5v14l11-7z', link: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', edit: 'M4 20h4L20 8l-4-4L4 16z', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', q: 'M9 9a3 3 0 1 1 4 2.800c-.7.3-1 .8-1 1.700M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', move: 'M12 5v14M8 9l4-4 4 4M8 15l4 4 4-4'
+  warn: 'M12 4 2.500 20h19zM12 10v4M12 17h.01', play: 'M8 5v14l11-7z', link: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', edit: 'M4 20h4L20 8l-4-4L4 16z', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', q: 'M9 9a3 3 0 1 1 4 2.800c-.7.3-1 .8-1 1.700M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', next: 'M10 6l6 6-6 6', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.500 4.500', pin: 'M9 4h6l-1 6 4 4H6l4-4zM12 14v6', captures: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', pause: 'M9 5v14M15 5v14', moon: 'M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z', power: 'M12 3v9M6.500 7a8 8 0 1 0 11 0', copy: 'M8 8V4h12v12h-4M4 8h12v12H4z', zip: 'M6 3h12v18H6zM12 3v2M12 7v2M12 11v2M10.500 15h3v3h-3z', move: 'M12 5v14M8 9l4-4 4 4M8 15l4 4 4-4'
 };
 export const icon = name => h('svg', { viewBox: '0 0 24 24', class: 'i', 'aria-hidden': 'true' }, h('path', { d: I[name] }));
 export const btn = (label, go, o = {}) => h('button', { class: ['btn', o.kind, o.class].filter(Boolean).join(' '), type: 'button', disabled: o.disabled, title: o.title, onclick: e => run(go, e) }, o.icon && icon(o.icon), h('span', label));

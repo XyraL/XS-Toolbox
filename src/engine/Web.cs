@@ -98,6 +98,14 @@ namespace XyraL.Toolbox.Engine
             return null;
         }
 
+        /// <summary>The version a file belongs to, found by its fingerprint among everything a project ever released. Null when it is not there.</summary>
+        public async Task<string> VersionOf(string repo, string sha, CancellationToken ct)
+        {
+            if (!Regex.IsMatch(repo ?? "", @"^[\w.-]+/[\w.-]+$") || string.IsNullOrEmpty(sha)) return null;
+            var l = await Json("all-" + repo.Replace('/', '~'), $"https://api.github.com/repos/{repo}/releases?per_page=60", TimeSpan.FromHours(12), false, ct).ConfigureAwait(false) as JArray;
+            return (string)l?.FirstOrDefault(r => (r["assets"] as JArray ?? new JArray()).Any(x => (string)x["digest"] == "sha256:" + sha))?["tag_name"];
+        }
+
         /// <summary>Downloads to a file, and keeps it only when its fingerprint is the published one.</summary>
         public async Task<string> Download(string url, string file, string sha256, Action<long, long> progress, CancellationToken ct)
         {

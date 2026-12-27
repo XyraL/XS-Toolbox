@@ -4,6 +4,8 @@ import { fill, S, call, on, tell, h, btn, ibtn, icon, toast, dialog, job, set, s
 import { byId } from './data.js';
 
 export const firmware = () => S.status?.firmware ?? S.settings.consoles?.find(c => c.ip === S.settings.ip)?.firmware ?? null;
+/** Why a build does not fit the firmware, or null. */
+export const warnFw = it => { const f = firmware()?.split('.')[0]; if (!f) return null; return it.fw && it.fw !== f ? `This build is for firmware ${it.fw}.xx, and yours is ${firmware()}.` : it.notfw === f ? `This build is not for firmware ${f}.xx. Take the ${f}.xx one.` : null; };
 export const name = () => S.status?.name ?? S.settings.consoles?.find(c => c.ip === S.settings.ip)?.name ?? 'PS5';
 export const port = k => S.settings.ports?.[k] ?? { loader: 9021, ftp: 2121, klog: 3232, shell: 2323 }[k];
 
@@ -98,6 +100,6 @@ export function needFtp(what) {
   if (!S.settings.ip) return h('div.empty', h('h3', 'Which PS5?'), h('p', `Pick your PS5, and then you can reach ${what} from here.`), h('div.row', btn('Find my PS5', pickConsole, { kind: 'main' })));
   if (S.status?.ftp) return null;
   if (S.status === null) return h('div.empty', h('h3', 'Asking the PS5'), h('p', 'One moment.'));
-  return h('div.empty', h('h3', 'The file server is not running'), h('p', `To reach ${what}, the PS5 needs a small helper. It stays until the PS5 restarts.`),
+  return h('div.empty', h('h3', 'The file server is not running'), h('p', `To reach ${what}, the PS5 needs a small payload called ftpsrv. It stays until the PS5 restarts.`),
     h('div.row', btn('Start the file server', () => send(it), { kind: 'main', icon: 'play' }), btn('Check again', check, { icon: 'refresh' })));
 }

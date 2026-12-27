@@ -23,14 +23,24 @@ namespace XyraL.Toolbox.Engine
         readonly string _host; readonly int _port; TcpClient _c; Stream _s; readonly byte[] _buf = new byte[4096]; int _pos, _len; bool _noMlsd;
         readonly SemaphoreSlim _one = new SemaphoreSlim(1);
         public Ftp(string host, int port) { _host = host; _port = port; }
+        /// <summary>
+        /// Exact copies. ftpsrv unpacks signed programs while it sends them and reports that size, which
+        /// makes comparing and continuing impossible, so the copy queue asks it not to.
+        /// </summary>
+        public bool WantExact; public bool Exact { get; private set; }
         public bool Alive => _c != null && _c.Connected;
 
         async Task<T> Timed<T>(Task<T> t, int ms, CancellationToken ct)
         {
-            if (await Task.WhenAny(t, Task.Delay(ms, ct)).ConfigureAwait(false) == t) { ct.ThrowIfCancellationRequested(); return await t.ConfigureAwait(false); }
+            if (t.IsCompleted) { ct.ThrowIfCancellationRequested(); return await t.ConfigureAwait(false); }
+            using (var w = CancellationTokenSource.CreateLinkedTokenSource(ct)) // stops the clock too, or a fast copy leaves thousands of them
+            {
+                var first = await Task.WhenAny(t, Task.Delay(ms, w.Token)).ConfigureAwait(false); w.Cancel();
+                if (first == t) { ct.ThrowIfCancellationRequested(); return await t.ConfigureAwait(false); }
+            }
             _ = t.ContinueWith(x => { var _ = x.Exception; }, TaskScheduler.Default);
             Drop(); ct.ThrowIfCancellationRequested();
-            throw new UserError("The PS5 stopped answering. Check the network, then try again.");
+            throw new LinkError("The PS5 stopped answering. Check the network, then try again.");
         }
 
         void Drop() { try { _c?.Dispose(); } catch { } _c = null; _s = null; _pos = _len = 0; }
@@ -46,6 +56,13 @@ namespace XyraL.Toolbox.Engine
             if (r.code == 331) r = await Cmd("PASS toolbox", ct).ConfigureAwait(false);
             if (r.code >= 400) throw new FtpError(r.code, "The file server on the PS5 asked for a login this app does not have.");
             await Cmd("TYPE I", ct).ConfigureAwait(false);
+            Exact = false;
+            if (WantExact)
+            {
+                r = await Cmd("SELF", ct).ConfigureAwait(false); // a switch: the answer says which way it went
+                if (r.code < 400 && r.text.Contains("enabled")) r = await Cmd("SELF", ct).ConfigureAwait(false);
+                Exact = r.code > 0 && r.code < 400 && r.text.Contains("disabled");
+            }
         }
 
         async Task<string> Line(CancellationToken ct)
@@ -87,6 +104,7 @@ namespace XyraL.Toolbox.Engine
             if (low.Contains("not empty")) return new FtpError(code, path + " is not empty.");
             if (low.Contains("denied") || low.Contains("not permitted") || low.Contains("read-only")) return new FtpError(code, "The PS5 does not allow that for " + path + ".");
             if (low.Contains("no space")) return new FtpError(code, "The PS5 is out of space there.");
+            if (low.Contains("cross-device")) return new FtpError(code, "That is on another drive. Copy it to this PC first, and from here to the new place.");
             if (low.Contains("exists")) return new FtpError(code, path + " is already there.");
             return new FtpError(code, $"The PS5 answered \"{t}\" for {path}.");
         }
@@ -105,7 +123,7 @@ namespace XyraL.Toolbox.Engine
                     {
                         Drop(); ct.ThrowIfCancellationRequested();
                         if (turn == 0 && old) continue;
-                        throw new UserError("The connection to the PS5 was lost. Try again.");
+                        throw new LinkError("The connection to the PS5 was lost. Try again.");
                     }
                     // A command that was cut short leaves answers behind, so the next one starts on a fresh connection.
                     catch (Exception e) when (!(e is FtpError)) { Drop(); throw; }
@@ -206,6 +224,86 @@ namespace XyraL.Toolbox.Engine
             }
             return true;
         }, ct);
+
+        /// <summary>True when sizes can be trusted for this file.</summary>
+        public bool Sure(string path) => Exact || !Regex.IsMatch(path, @"\.(bin|elf|self|sprx|prx|sdat)$", RegexOptions.IgnoreCase);
+
+        public Task<long?> Size(string path, CancellationToken ct) => Run(async () =>
+        {
+            var z = await Cmd("SIZE " + PsPath.Clean(path), ct).ConfigureAwait(false);
+            return z.code == 213 && long.TryParse(z.text.Substring(4).Trim(), out var n) ? n : (long?)null;
+        }, ct);
+
+        /// <summary>A transfer that broke off. The socket is reset, so no late goodbye reaches the PS5 and cuts the file short after it was continued.</summary>
+        static void Reset(TcpClient d) { try { d.LingerState = new LingerOption(true, 0); d.Close(); } catch (Exception e) when (e is SocketException || e is ObjectDisposedException) { } }
+
+        async Task<bool> From(long at, CancellationToken ct) => at == 0 || (await Cmd("REST " + at, ct).ConfigureAwait(false)).code == 350;
+
+        /// <summary>What went wrong in the middle. When the PS5 closed the transfer, it says why on the other connection.</summary>
+        async Task<Exception> Why(Exception e, TcpClient d, string path, bool moved)
+        {
+            Reset(d);
+            if (!(e is IOException || e is SocketException || e is ObjectDisposedException)) return e;
+            if (Alive) try { using (var t = new CancellationTokenSource(3000)) { var r = await Reply(t.Token).ConfigureAwait(false); if (r.code >= 400) e = Broke(r.code, r.text, path); } } catch (Exception x) when (x is IOException || x is SocketException || x is ObjectDisposedException || x is OperationCanceledException || x is UserError) { }
+            // Once something moved, starting over blindly could put bytes in the wrong place. The queue looks where it was instead.
+            if (moved && !(e is UserError)) { Drop(); return new LinkError("The connection to the PS5 was lost."); }
+            return e;
+        }
+        static UserError Broke(int code, string text, string path) => Regex.IsMatch(text, "timed out|reset by|broken pipe|abort|not connected", RegexOptions.IgnoreCase) ? new LinkError("The connection to the PS5 was lost.") : Say(code, text, path);
+
+        /// <summary>
+        /// Sends a file from a given place on, and stops cleanly when asked. Returns how far it got.
+        /// </summary>
+        public Task<long> Send(string path, Stream from, long start, Action<long> progress, Func<bool> stop, CancellationToken ct) => Run(async () =>
+        {
+            path = PsPath.Clean(path); var at = start; var moved = false; var d = await Passive(ct).ConfigureAwait(false);
+            try
+            {
+                if (!await From(at, ct).ConfigureAwait(false)) at = 0;
+                from.Position = at; var r = await Cmd("STOR " + path, ct).ConfigureAwait(false);
+                if (r.code >= 400 || r.code == 0) throw Say(r.code, r.text, path);
+                var b = new byte[262144]; int n; var s = d.GetStream();
+                while (!stop() && (n = Local(() => from.Read(b, 0, b.Length))) > 0)
+                {
+                    moved = true;
+                    await Timed(s.WriteAsync(b, 0, n, ct).ContinueWith(x => { x.GetAwaiter().GetResult(); return 0; }, TaskScheduler.Default), 30000, ct).ConfigureAwait(false);
+                    at += n; progress(at);
+                }
+                d.Client.Shutdown(SocketShutdown.Send);
+                if (r.code < 200) { var e = await Reply(ct).ConfigureAwait(false); if (e.code >= 400) throw Broke(e.code, e.text, path); }
+                d.Close(); return at;
+            }
+            catch (Exception e) { var w = await Why(e, d, path, moved).ConfigureAwait(false); if (w == e) throw; throw w; }
+        }, ct);
+
+        /// <summary>Fetches a file from a given place on, and stops when asked. Returns how far it got.</summary>
+        public Task<long> Fetch(string path, Stream to, long start, Action<long> progress, Func<bool> stop, CancellationToken ct) => Run(async () =>
+        {
+            path = PsPath.Clean(path); var at = start; var moved = false; var d = await Passive(ct).ConfigureAwait(false);
+            try
+            {
+                if (!await From(at, ct).ConfigureAwait(false)) at = 0;
+                if (to.CanSeek) Local(() => { to.SetLength(at); to.Position = at; return 0; });
+                var r = await Cmd("RETR " + path, ct).ConfigureAwait(false);
+                if (r.code >= 400 || r.code == 0) throw Say(r.code, r.text, path);
+                var b = new byte[262144]; int n; var s = d.GetStream();
+                while ((n = await Timed(s.ReadAsync(b, 0, b.Length), 30000, ct).ConfigureAwait(false)) > 0)
+                {
+                    moved = true; Local(() => { to.Write(b, 0, n); return 0; }); at += n; progress(at);
+                    if (stop()) { Reset(d); Drop(); return at; }
+                }
+                if (r.code < 200) { var e = await Reply(ct).ConfigureAwait(false); if (e.code >= 400) throw Broke(e.code, e.text, path); }
+                d.Close(); return at;
+            }
+            catch (Exception e) { var w = await Why(e, d, path, moved).ConfigureAwait(false); if (w == e) throw; throw w; }
+        }, ct);
+
+        /// <summary>A problem with a file on this PC must not be taken for a lost connection.</summary>
+        static T Local<T>(Func<T> f)
+        {
+            try { return f(); }
+            catch (IOException e) { throw new UserError((e.HResult & 0xFFFF) == 112 || (e.HResult & 0xFFFF) == 39 ? "This PC is out of space there." : "A file on this PC could not be used: " + e.Message); }
+        }
 
         Task<bool> Simple(string cmd, string path, CancellationToken ct) => Run(async () =>
         {

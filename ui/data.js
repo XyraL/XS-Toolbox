@@ -17,12 +17,19 @@ export const byId = id => allItems().find(x => x.id === id) ?? community().find(
 
 // A newer version of this app. It only says so: the download is on the release page.
 const APP = 'XyraL/XS-Toolbox', nums = v => (String(v).match(/\d+/g) ?? []).slice(0, 3).map(Number); let told = '';
-const newer = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
+export const newer = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
 async function lookForApp(force) {
   const r = await call('release', { repo: APP, pattern: '\\.exe$', force }).catch(() => null); S.app = r && newer(r.version, S.version) ? r : null;
   if (S.app && told !== r.version) { told = r.version; toast(`XyraL Toolbox ${r.version} is out.`, 'ok', ['See what is new', getApp]); }
 }
 export const getApp = () => call('url', { url: S.app.page });
+
+/** Remembers which fingerprint is which version, so that a file on the PS5 can still be told apart when a newer one is out. */
+export function learn() {
+  const add = {}, l = Object.entries(S.lib).map(([id, x]) => ({ id, version: x.version, sha256: x.sha256 }));
+  for (const i of [...S.menus.map(menuItem), ...S.catalog.map(item), ...mine(), ...community(), ...l]) { const s = i.sha256?.toLowerCase(); if (s && i.version && !S.known[s] && !add[s]) add[s] = [i.id, i.version]; }
+  if (Object.keys(add).length) { Object.assign(S.known, add); call('known', { add }).catch(() => { }); }
+}
 
 let last = 0; export const checkedAt = () => last;
 export async function refresh(force) {
@@ -32,7 +39,7 @@ export async function refresh(force) {
     lookForApp(force),
     call('menus').then(l => { if (Array.isArray(l) && l.length && l.every(m => m.slug && m.titleId && Array.isArray(m.steps))) S.menus = l; }),
     ...repos.map(([repo, pattern]) => call('release', { repo, pattern, force }).then(x => { if (x) S.rel[repo + '|' + (pattern ?? '')] = x; }))]);
-  last = Date.now(); tell('index');
+  last = Date.now(); learn(); tell('index');
   const bad = r.find(x => x.status === 'rejected'); if (bad) throw bad.reason;
 }
 

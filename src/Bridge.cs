@@ -21,15 +21,19 @@ namespace XyraL.Toolbox
         delegate Task<object> Do(JObject a, CancellationToken ct);
         readonly Dictionary<string, Do> _do; readonly MainForm _form; readonly string _start;
         readonly ConcurrentDictionary<string, CancellationTokenSource> _jobs = new ConcurrentDictionary<string, CancellationTokenSource>();
-        readonly Web _web; JObject _set, _lib; Ftp _browse, _move; string _ftpAt; LineStream _klog, _shell;
-        readonly object _lock = new object(); int _busy;
-        public int Busy => _busy;
+        readonly Web _web; JObject _set, _lib; Ftp _browse, _move, _side; string _ftpAt; LineStream _klog, _shell; readonly Copies _copies;
+        readonly Folders _boot; Ftp _pay; JObject _known; readonly object _lock = new object(); int _busy; readonly byte[] _key;
+        public int Busy => _busy; public bool Copying => _copies.Running;
 
         static string SetFile => Path.Combine(Program.Home, "settings.json");
         static string LibFile => Path.Combine(Program.Home, "payloads.json");
         static string PayloadDir => Path.Combine(Program.Home, "payloads");
         static string SaveDir => Path.Combine(Program.Docs, "Save backups");
         static string LookDir => Path.Combine(Program.Docs, "Looks");
+        static string ShotCache => Path.Combine(Program.Home, "shots");
+        static string ShotDir => Path.Combine(DownDir, "Captures");
+        static string ListDir => Path.Combine(Program.Docs, "Start-up lists");
+        static string KnownFile => Path.Combine(Program.Home, "known.json");
         static string DownDir => Path.Combine(Program.Docs, "From PS5");
 
         static JObject Read(string f)
@@ -40,10 +44,12 @@ namespace XyraL.Toolbox
 
         public Bridge(MainForm form, string file)
         {
-            _form = form; _start = file; _web = new Web(Path.Combine(Program.Home, "web")); _set = Read(SetFile); _lib = Read(LibFile);
+            _form = form; _start = file; _web = new Web(Path.Combine(Program.Home, "web")); _set = Read(SetFile); _lib = Read(LibFile); _known = Read(KnownFile); _boot = new Folders(Program.Home);
+            Task.Run(() => Media.Trim(ShotCache)); _key = Helper.Key(Path.Combine(Program.Home, "helper.key"));
+            _copies = new Copies(Path.Combine(Program.Home, "copies"), () => FtpPort, () => ShellPort, (ip, ct) => Helper.Open(ip, HelperPort, _key, ct), Emit, form.StayAwake);
             _do = new Dictionary<string, Do>
             {
-                ["init"] = (a, ct) => R(new { version = Program.Version, settings = _set, library = _lib, start = _start, folders = new { saves = SaveDir, looks = LookDir, down = DownDir } }),
+                ["init"] = (a, ct) => R(new { version = Program.Version, helper = Helper.Version, settings = _set, library = _lib, known = _known, start = _start, folders = new { saves = SaveDir, looks = LookDir, down = DownDir, shots = ShotDir } }),
                 ["settings"] = (a, ct) => { _set = (JObject)a["settings"]; Files.WriteAtomic(SetFile, _set.ToString()); return R(true); },
                 ["cancel"] = (a, ct) => { if (_jobs.TryGetValue(S(a, "job"), out var c)) c.Cancel(); return R(true); },
                 ["window"] = (a, ct) =>
@@ -59,7 +65,7 @@ namespace XyraL.Toolbox
                 ["url"] = (a, ct) => { MainForm.Open(S(a, "url")); return R(true); },
                 ["folder"] = (a, ct) =>
                 {
-                    var d = S(a, "which") == "saves" ? SaveDir : S(a, "which") == "looks" ? LookDir : S(a, "which") == "payloads" ? PayloadDir : DownDir;
+                    var d = S(a, "which") == "saves" ? SaveDir : S(a, "which") == "looks" ? LookDir : S(a, "which") == "payloads" ? PayloadDir : S(a, "which") == "lists" ? ListDir : S(a, "which") == "shots" ? ShotDir : DownDir;
                     Directory.CreateDirectory(d); Process.Start("explorer.exe", "\"" + d + "\""); return R(true);
                 },
                 ["pick"] = (a, ct) =>
@@ -101,14 +107,113 @@ namespace XyraL.Toolbox
                     _lib.Remove(id); Files.WriteAtomic(LibFile, _lib.ToString()); return R(_lib);
                 },
 
+                // Payloads that live on the PS5, and what starts by itself
+                ["known"] = (a, ct) => { lock (_lock) { foreach (var x in ((JObject)a["add"]).Properties()) if (Regex.IsMatch(x.Name, "^[0-9a-f]{64}$")) _known[x.Name] = x.Value; Files.WriteAtomic(KnownFile, _known.ToString(Formatting.None)); } return R(true); },
+                ["version"] = async (a, ct) => await _web.VersionOf(S(a, "repo"), S(a, "sha"), ct),
+                ["boot"] = Boot,
+                ["bootRuns"] = async (a, ct) => { var ip = Ip(); if (await Net.IsOpen(ip, MgrPort, 900, ct)) using (var m = Mgr()) return await m.Running(ct); if (await Net.IsOpen(ip, ShellPort, 900, ct)) return (await PsShell.Procs(ip, ShellPort, ct)).Where(p => p.can && p.title == null); return null; },
+                ["bootEnd"] = async (a, ct) => { if (await Net.IsOpen(Ip(), MgrPort, 900, ct)) using (var m = Mgr()) await m.End((int)a["pid"], S(a, "name"), ct); else await PsShell.End(Ip(), ShellPort, (int)a["pid"], S(a, "name"), ct); return true; },
+                ["mgrNewer"] = async (a, ct) => { using (var m = Mgr()) return await m.Newer(a["ids"].Select(x => (string)x), ct); },
+                ["mgrUpdate"] = async (a, ct) => { using (var m = Mgr()) return await m.Update(S(a, "key"), ct); },
+                ["bootPut"] = async (a, ct) =>
+                {
+                    var p = P(a); var b = await Task.Run(() => FromPc(a)); var name = S(a, "name");
+                    if (S(a, "dir") == null) { using (var m = Mgr()) await m.Give(name, b, S(a, "key"), ct); return true; }
+                    using (var h = await Try(ct)) await _boot.Put(Y(), h, Ip(), Folders.GoodDir(S(a, "dir")) + "/" + Folders.GoodName(name), b, S(a, "was"), n => p(name, n, b.Length), ct); return true;
+                },
+                ["bootDrop"] = async (a, ct) => { if (S(a, "key") != null) { using (var m = Mgr()) await m.Delete(S(a, "key"), ct); } else await _boot.Remove(Y(), Ip(), S(a, "path"), S(a, "was"), ct); return true; },
+                ["bootBack"] = async (a, ct) => { using (var h = await Try(ct)) await _boot.Back(Y(), h, Ip(), S(a, "path"), S(a, "sha"), S(a, "was"), ct); return true; },
+                ["bootRun"] = async (a, ct) =>
+                {
+                    if (S(a, "key") != null) { using (var m = Mgr()) await m.Start(S(a, "key"), ct); return true; }
+                    var p = P(a); var label = S(a, "label"); var b = await Folders.Fetch(Y(), PsPath.Clean(S(a, "path")), ct);
+                    var refused = await Loader.Send(Ip(), LoaderPort, b, (x, y) => p(label, x, y), t => Emit("output", new { label, text = t }), ct); if (refused != null) throw new UserError("The ELF loader refused the file. It said: " + Regex.Replace(refused, @"^\[elfldr\.elf\]\s*", "")); return true;
+                },
+                ["bootSave"] = async (a, ct) =>
+                {
+                    string old; if (S(a, "dir") == null) { using (var m = Mgr()) old = await m.Save(S(a, "before") ?? "", S(a, "text") ?? "", B(a, "enabled"), (int?)a["delay"] ?? 0, ct); old = old.Replace(",", "\n"); }
+                    else using (var h = await Try(ct)) old = await _boot.Save(Y(), h, S(a, "dir"), S(a, "before"), S(a, "text"), ct);
+                    OldLists.Keep(ListDir, S(a, "place"), old); return true;
+                },
+                ["oldLists"] = (a, ct) => Task.Run(() => OldLists.All(ListDir)),
+
                 // Files on the PS5
                 ["ls"] = async (a, ct) => await F().List(S(a, "path"), ct),
                 ["mkdir"] = async (a, ct) => { await F().MakeDir(W(a, "path"), ct); return true; },
                 ["rename"] = async (a, ct) => { await F().Rename(W(a, "from"), W(a, "to"), ct); return true; },
-                ["measure"] = async (a, ct) => { var w = await F().Walk(S(a, "path"), ct); return new { files = w.Count(x => !x.e.dir), size = w.Where(x => !x.e.dir).Sum(x => x.e.size) }; },
+                ["measure"] = async (a, ct) => { List<(string rel, FtpEntry e)> w = null; using (var h = await Try(ct)) if (h != null) try { w = await h.Walk(PsPath.Clean(S(a, "path"))); } catch (UserError) { } w = w ?? await F().Walk(S(a, "path"), ct); return new { files = w.Count(x => !x.e.dir), size = w.Where(x => !x.e.dir).Sum(x => x.e.size) }; },
                 ["rm"] = Remove,
-                ["upload"] = Upload,
-                ["download"] = Download,
+                ["copy"] = (a, ct) => R(Copy(a)),
+                ["copies"] = (a, ct) => R(_copies.All()),
+                ["copyDo"] = (a, ct) => { if (S(a, "id") == null) _copies.DoAll(S(a, "do")); else _copies.Do(S(a, "id"), S(a, "do")); return R(true); },
+                ["showFile"] = (a, ct) => { var f = Path.GetFullPath(S(a, "path")); if (File.Exists(f) || Directory.Exists(f)) Process.Start("explorer.exe", "/select,\"" + f + "\""); return R(true); },
+
+                // The console and its games, through the shell
+                ["info"] = async (a, ct) => await PsShell.Info(Ip(), ShellPort, ct),
+                ["launch"] = async (a, ct) => { await PsShell.Launch(Ip(), ShellPort, S(a, "title"), ct); return true; },
+                ["close"] = async (a, ct) => { await PsShell.Close(Ip(), ShellPort, S(a, "title"), ct); return true; },
+                ["rest"] = async (a, ct) => { using (var h = await Try(ct)) if (h != null) { await Power(h, 1); return true; } await PsShell.Rest(Ip(), ShellPort, ct); return true; },
+                ["procs"] = async (a, ct) => await PsShell.Procs(Ip(), ShellPort, ct),
+                ["end"] = async (a, ct) => { await PsShell.End(Ip(), ShellPort, (int)a["pid"], S(a, "name"), ct); return true; },
+                ["notify"] = async (a, ct) => { await PsShell.Notify(Ip(), ShellPort, S(a, "text"), ct); return true; },
+                ["browse"] = async (a, ct) => { await PsShell.Browse(Ip(), ShellPort, S(a, "url"), ct); return true; },
+                ["pkgInfo"] = (a, ct) => Task.Run(() => (object)PkgHost.Inspect(S(a, "path"))),
+                ["install"] = async (a, ct) => { _form.StayAwake(true); try { using (var h = await Try(ct)) return await PkgHost.Install(Ip(), ShellPort, h, S(a, "path"), P(a), t => Emit("hint", t), ct); } finally { if (!Copying) _form.StayAwake(false); } },
+
+                // Our own helper
+                ["helperStart"] = async (a, ct) =>
+                {
+                    var p = P(a); var refused = await Loader.Send(Ip(), LoaderPort, Helper.Elf(_key), (x, y) => p("XyraL Helper", x, y), t => Emit("output", new { label = "XyraL Helper", text = t }), ct);
+                    if (refused != null) throw new UserError("The ELF loader refused the helper. It said: " + Regex.Replace(refused, @"^\[elfldr\.elf\]\s*", ""));
+                    for (int i = 0; i < 24; i++) { await Task.Delay(500, ct); using (var h = await Try(ct)) if (h != null && (string)(await h.Info())["version"] == Helper.Version) return true; }
+                    throw new UserError("The helper was sent, but it does not answer. Look at the PS5 for a message, and at the Logs tab.");
+                },
+                ["helperStop"] = async (a, ct) => { using (var h = await H(ct)) await h.Ask(Helper.QUIT, null); return true; },
+                ["fan"] = async (a, ct) => { using (var h = await H(ct)) return JObject.Parse(Encoding.UTF8.GetString(await h.Ask(Helper.FAN, null, (uint)(int)a["target"]))); },
+                ["power"] = async (a, ct) => { using (var h = await H(ct)) await Power(h, S(a, "do") == "restart" ? (byte)2 : S(a, "do") == "off" ? (byte)3 : throw new UserError("Unknown request.")); return true; },
+                ["relocate"] = async (a, ct) => { var p = P(a); using (var h = await H(ct)) await h.Ask(B(a, "move") ? Helper.MOVE : Helper.COPY, (n, at, of) => p(n, at, of), B(a, "move") ? PsPath.Writable(S(a, "from"), false) : PsPath.Clean(S(a, "from")), PsPath.Writable(S(a, "to"), false)); return true; },
+                ["unzip"] = async (a, ct) =>
+                {
+                    var p = P(a); using (var h = await H(ct))
+                    { var r = Encoding.UTF8.GetString(await h.Ask(Helper.UNZIP, (n, at, of) => p(n, at, of), PsPath.Clean(S(a, "from")), PsPath.Writable(S(a, "to"), false))).Split(new[] { '\n' }, 2); return new { skipped = int.Parse(r[0]), path = r[1] }; }
+                },
+
+                // Pictures, sizes and searching
+                ["captures"] = async (a, ct) => await Media.List(Q(), ct),
+                ["picture"] = async (a, ct) => await Media.Picture(Q(), ShotCache, S(a, "path"), (long)a["size"], (long?)a["mtime"] ?? 0, B(a, "small") ? 480 : 3840, ct),
+                ["savePicture"] = async (a, ct) =>
+                {
+                    var n = await Media.Picture(Q(), ShotCache, S(a, "path"), (long)a["size"], (long?)a["mtime"] ?? 0, 3840, ct); Directory.CreateDirectory(ShotDir);
+                    var b = Files.SafeName(Path.GetFileNameWithoutExtension(PsPath.Name(S(a, "path")))); var to = Path.Combine(ShotDir, b + ".jpg"); for (int k = 2; File.Exists(to); k++) to = Path.Combine(ShotDir, $"{b} ({k}).jpg");
+                    File.Copy(Path.Combine(ShotCache, n), to); return to;
+                },
+                ["play"] = async (a, ct) =>
+                {
+                    var from = PsPath.Clean(S(a, "path")); if (!from.StartsWith(Media.Root) || !Regex.IsMatch(from, @"\.(mp4|webm)$", RegexOptions.IgnoreCase)) throw new UserError("That is not a clip.");
+                    Directory.CreateDirectory(ShotDir); var to = Path.Combine(ShotDir, Files.SafeName(PsPath.Name(from))); var size = (long)a["size"]; var p = P(a);
+                    if (!File.Exists(to) || new FileInfo(to).Length != size)
+                    {
+                        for (int k = 2; File.Exists(to); k++) to = Path.Combine(ShotDir, Files.SafeName($"{Path.GetFileNameWithoutExtension(from)} ({k}){Path.GetExtension(from)}"));
+                        try { using (var o = File.Create(to + ".part")) await M().Get(from, o, n => p(PsPath.Name(from), n, size), ct); File.Move(to + ".part", to); } catch { try { File.Delete(to + ".part"); } catch (IOException) { } throw; }
+                    }
+                    if (!B(a, "quiet")) Process.Start(new ProcessStartInfo(to) { UseShellExecute = true }); return to;
+                },
+                ["art"] = async (a, ct) => await Media.Art(Q(), ShotCache, S(a, "title"), ct),
+                ["gameSize"] = async (a, ct) => await GameSize.Of(Q(), S(a, "title"), ct),
+                ["search"] = async (a, ct) =>
+                {
+                    var o = new List<object>(); var word = S(a, "word").Trim(); if (word.Length < 2) throw new UserError("Type at least two letters."); var todo = new Queue<string>(new[] { PsPath.Clean(S(a, "path")) }); var seen = 0; var p = P(a);
+                    while (todo.Count > 0 && o.Count < 500 && seen < 20000)
+                    {
+                        var d = todo.Dequeue(); seen++; p(d, seen, seen + todo.Count); List<FtpEntry> l; try { l = await Q().List(d, ct); } catch (FtpError) { continue; }
+                        foreach (var e in l)
+                        {
+                            if (e.name.IndexOf(word, StringComparison.CurrentCultureIgnoreCase) >= 0) o.Add(new { path = PsPath.Join(d, e.name), e.name, e.dir, e.size, e.mtime });
+                            if (e.dir && !Regex.IsMatch(PsPath.Join(d, e.name), "^/(dev|proc|mnt/sandbox)(/|$)")) todo.Enqueue(PsPath.Join(d, e.name));
+                        }
+                    }
+                    return new { found = o, more = todo.Count > 0 };
+                },
                 ["readText"] = async (a, ct) =>
                 {
                     var m = new MemoryStream(); await F().Get(S(a, "path"), m, null, ct, 2_000_000); var b = m.ToArray();
@@ -122,6 +227,7 @@ namespace XyraL.Toolbox
                 ["saves"] = async (a, ct) => await Saves.List(F(), ct),
                 ["backups"] = (a, ct) => Task.Run(() => (object)Saves.Backups(SaveDir)),
                 ["backup"] = async (a, ct) => await Saves.Backup(M(), SaveDir, S(a, "user"), S(a, "title"), S(a, "name"), false, P(a), ct),
+                ["autoBackup"] = async (a, ct) => await Saves.Automatic(M(), SaveDir, S(a, "user"), S(a, "title"), S(a, "name"), P(a), ct),
                 ["restore"] = async (a, ct) =>
                 {
                     var t = (string)JObject.Parse(File.ReadAllText(Path.Combine(S(a, "dir"), "backup.json")))["title"];
@@ -155,11 +261,25 @@ namespace XyraL.Toolbox
         static string S(JObject a, string k) => (string)a[k];
         static bool B(JObject a, string k) => (bool?)a[k] ?? false;
         int PortOf(string k, int d) { var p = (int?)_set["ports"]?[k] ?? d; return p > 0 && p < 65536 ? p : d; }
-        int FtpPort => PortOf("ftp", 2121); int LoaderPort => PortOf("loader", 9021); int KlogPort => PortOf("klog", 3232); int ShellPort => PortOf("shell", 2323);
+        int FtpPort => PortOf("ftp", 2121); int LoaderPort => PortOf("loader", 9021); int KlogPort => PortOf("klog", 3232); int ShellPort => PortOf("shell", 2323); int HelperPort => PortOf("helper", Helper.DefaultPort);
+        int MgrPort => PortOf("manager", PayloadManager.DefaultPort); PayloadManager Mgr() => new PayloadManager(Ip(), MgrPort);
+        Task<Helper> H(CancellationToken ct) => Helper.Open(Ip(), HelperPort, _key, ct);
+        /// <summary>The helper when it runs, and otherwise null.</summary>
+        async Task<Helper> Try(CancellationToken ct) { try { return await H(ct); } catch (UserError) { return null; } }
+        /// <summary>The network of the PS5 may be gone before the answer is here. That is no error.</summary>
+        static async Task Power(Helper h, byte how) { try { await h.Ask(Helper.POWER, null, how); } catch (LinkError) { } }
+        async Task<object> Help(string ip, CancellationToken ct)
+        {
+            try { using (var h = await Helper.Open(ip, HelperPort, _key, ct, 1200)) return await h.Info(); } catch (NotOurs) { return new { other = true }; } catch (UserError) { return null; }
+        }
         string Ip() { var i = (string)_set["ip"]; if (string.IsNullOrEmpty(i)) throw new UserError("Pick your PS5 first, at the top right."); return Net.CheckIp(i); }
         string W(JObject a, string k) => PsPath.Writable(S(a, k), (bool?)_set["unlocked"] ?? false);
-        void Sync() { var at = Ip() + ":" + FtpPort; if (at == _ftpAt) return; _browse?.Dispose(); _move?.Dispose(); _browse = new Ftp(Ip(), FtpPort); _move = new Ftp(Ip(), FtpPort); _ftpAt = at; }
+        void Sync() { var at = Ip() + ":" + FtpPort; if (at == _ftpAt) return; _browse?.Dispose(); _move?.Dispose(); _side?.Dispose(); _pay?.Dispose(); _pay = new Ftp(Ip(), FtpPort) { WantExact = true }; _browse = new Ftp(Ip(), FtpPort); _move = new Ftp(Ip(), FtpPort); _side = new Ftp(Ip(), FtpPort); _ftpAt = at; }
         Ftp F() { lock (_lock) { Sync(); return _browse; } }
+        /// <summary>For pictures, sizes and searches, so that they never hold up the folder that is open.</summary>
+        Ftp Q() { lock (_lock) { Sync(); return _side; } }
+        /// <summary>For payloads that live on the PS5. It takes files exactly as they are.</summary>
+        Ftp Y() { lock (_lock) { Sync(); return _pay; } }
         Ftp M() { lock (_lock) { Sync(); return _move; } }
 
         /// <summary>Progress for one job, a few times a second at most.</summary>
@@ -172,9 +292,33 @@ namespace XyraL.Toolbox
         async Task<object> Status(JObject a, CancellationToken ct)
         {
             var ip = Ip();
-            var q = Discovery.Query(new[] { System.Net.IPAddress.Parse(ip) }, 1200, true, ct); var f = Net.IsOpen(ip, FtpPort, 1200, ct);
-            var c = (await q).FirstOrDefault(); var ftp = await f; var on = c != null || ftp || await Discovery.Ping(ip);
-            return new { ip, online = on, ftp, name = c?.name, firmware = c?.firmware, titleId = c?.titleId, titleName = c?.titleName, standby = c?.standby ?? false, detail = c != null };
+            var q = Discovery.Query(new[] { System.Net.IPAddress.Parse(ip) }, 1200, true, ct); var f = Net.IsOpen(ip, FtpPort, 1200, ct); var u = Help(ip, ct);
+            var c = (await q).FirstOrDefault(); var ftp = await f; var help = await u; var on = c != null || ftp || help != null || await Discovery.Ping(ip);
+            return new { ip, online = on, ftp, helper = help, name = c?.name, firmware = c?.firmware, titleId = c?.titleId, titleName = c?.titleName, standby = c?.standby ?? false, detail = c != null };
+        }
+
+        /// <summary>Everything that is kept on the PS5 to be started there. Each part can be missing.</summary>
+        async Task<object> Boot(JObject a, CancellationToken ct)
+        {
+            var ip = Ip(); var f = Net.IsOpen(ip, FtpPort, 1200, ct); var on = await Net.IsOpen(ip, MgrPort, 1200, ct); JObject o = null, mgr = null; string trouble = null;
+            if (on) try { using (var m = Mgr()) mgr = await m.Read(ct); } catch (UserError e) { trouble = e.Message; }
+            if (await f) using (var h = await Try(ct))
+            {
+                o = await _boot.Read(Y(), h, ip, ct);
+                // It keeps no version for files that were handed to it, so those are told apart by their fingerprint.
+                foreach (var x in (mgr?["items"] as JArray ?? new JArray()).Where(x => !(bool)x["repo"] && (string)x["path"] != null && ((string)x["path"]).StartsWith("/data/pldmgr/")))
+                    try { var path = PsPath.Clean((string)x["path"]); var e = (await Y().List(PsPath.Parent(path), ct)).FirstOrDefault(y => y.name == PsPath.Name(path)); if (e != null) x["sha"] = await _boot.Sum(Y(), h, ip, path, e.size, e.mtime, ct); } catch (LinkError) { throw; } catch (UserError) { }
+            }
+            return new { folders = o?["folders"], usb = o?["usb"], mgr, trouble, kept = _boot.Kept(ip) };
+        }
+
+        /// <summary>A payload from this PC, and only if it is still the file that was checked.</summary>
+        byte[] FromPc(JObject a)
+        {
+            var l = S(a, "id") == null ? null : _lib[S(a, "id")] ?? throw new UserError("Download it first."); var path = (string)l?["path"] ?? S(a, "path");
+            if (!File.Exists(path)) throw new UserError("That file is not on this PC any more. Download it again."); if (new FileInfo(path).Length > 90_000_000) throw new UserError("That file is too big for a payload.");
+            var b = File.ReadAllBytes(path); if (b.Length < 64 || b[0] != 0x7f && BitConverter.ToUInt32(b, 0) != 0xEEF51454) throw new UserError("That is not a PS5 payload, so it was not put there.");
+            if (l != null && Folders.Sha(b) != (string)l["sha256"]) throw new UserError("The file on this PC has changed since it was downloaded, so it was not used. Download it again."); return b;
         }
 
         async Task<object> Send(JObject a, CancellationToken ct)
@@ -210,69 +354,37 @@ namespace XyraL.Toolbox
         {
             var path = W(a, "path"); var p = P(a);
             if (!B(a, "dir")) { await M().Delete(path, ct); return true; }
+            var ours = true; try { PsPath.Writable(path, false); } catch (UserError) { ours = false; }
+            if (ours) using (var h = await Try(ct)) if (h != null) { await h.Ask(Helper.DEL, (n1, at, of) => p(n1, at, of), path); return true; }
             var w = await M().Walk(path, ct); int n = 0;
             foreach (var x in w.Where(x => !x.e.dir)) { await M().Delete(path + "/" + x.rel, ct); p(x.rel, ++n, w.Count); }
             foreach (var x in w.Where(x => x.e.dir).OrderByDescending(x => x.rel.Count(c => c == '/'))) { await M().RemoveDir(path + "/" + x.rel, ct); p(x.rel, ++n, w.Count); }
             await M().RemoveDir(path, ct); return true;
         }
 
-        async Task<object> Upload(JObject a, CancellationToken ct)
+        /// <summary>Puts files or folders in the copy queue.</summary>
+        string Copy(JObject a)
         {
-            var to = S(a, "to"); var p = P(a); var plan = new List<(string from, string rel)>(); var dirs = new List<string>();
-            foreach (var x in a["paths"].Select(x => Path.GetFullPath((string)x)))
+            var j = new CopyJob { up = B(a, "up"), ip = Ip(), check = B(a, "check"), to = S(a, "to") };
+            if (j.up)
             {
-                if (File.Exists(x)) { plan.Add((x, Path.GetFileName(x))); continue; }
-                if (!Directory.Exists(x)) throw new UserError(x + " is not there any more.");
-                var root = Path.GetFileName(x.TrimEnd('\\')); dirs.Add(root);
-                dirs.AddRange(Directory.GetDirectories(x, "*", SearchOption.AllDirectories).Select(d => root + d.Substring(x.TrimEnd('\\').Length).Replace('\\', '/')).OrderBy(d => d.Length));
-                plan.AddRange(Directory.GetFiles(x, "*", SearchOption.AllDirectories).Select(f => (f, root + f.Substring(x.TrimEnd('\\').Length).Replace('\\', '/'))));
-            }
-            foreach (var r in plan.Select(x => x.rel).Concat(dirs)) PsPath.Writable(PsPath.Join(to, r), (bool?)_set["unlocked"] ?? false);
-            long total = plan.Sum(x => new FileInfo(x.from).Length), done = 0;
-            foreach (var d in dirs) await M().MakeDirs(PsPath.Join(to, d), ct);
-            foreach (var f in plan)
-                using (var s = new FileStream(f.from, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                j.to = PsPath.Clean(j.to); j.paths = a["paths"].Select(x => Path.GetFullPath((string)x)).ToList();
+                foreach (var x in j.paths)
                 {
-                    await M().Put(PsPath.Join(to, f.rel), s, n => p(f.rel, done + n, total), ct); done += s.Length;
-                }
-            return plan.Count;
-        }
-
-        async Task<object> Download(JObject a, CancellationToken ct)
-        {
-            var into = S(a, "into"); if (string.IsNullOrEmpty(into)) { into = DownDir; }
-            Directory.CreateDirectory(into); var p = P(a); var plan = new List<(string remote, string local, long size)>();
-            foreach (var x in a["items"])
-            {
-                var path = PsPath.Clean((string)x["path"]); var name = Free(into, Files.SafeName(PsPath.Name(path)));
-                if (!(bool)x["dir"]) { plan.Add((path, name, (long)x["size"])); continue; }
-                Directory.CreateDirectory(name);
-                foreach (var w in await M().Walk(path, ct))
-                {
-                    var l = Path.Combine(new[] { name }.Concat(w.rel.Split('/').Select(Files.SafeName)).ToArray());
-                    if (w.e.dir) Directory.CreateDirectory(l); else plan.Add((path + "/" + w.rel, l, w.e.size));
+                    if (!File.Exists(x) && !Directory.Exists(x)) throw new UserError(x + " is not there any more.");
+                    var n = Path.GetFileName(x.TrimEnd('\\')); if (n == "") throw new UserError("A whole drive cannot be copied. Choose a folder in it.");
+                    PsPath.Writable(PsPath.Join(j.to, n), (bool?)_set["unlocked"] ?? false);
                 }
             }
-            long total = plan.Sum(x => x.size), done = 0;
-            foreach (var f in plan)
+            else
             {
-                var tmp = f.local + ".part";
-                try
-                {
-                    using (var o = File.Create(tmp)) done += await M().Get(f.remote, o, n => p(PsPath.Name(f.remote), done + n, total), ct);
-                    File.Move(tmp, f.local);
-                }
-                finally { try { File.Delete(tmp); } catch (IOException) { } }
+                if (string.IsNullOrEmpty(j.to)) j.to = DownDir; j.to = Path.GetFullPath(j.to);
+                j.items = a["items"].Select(x => new CopyItem { path = PsPath.Clean((string)x["path"]), dir = (bool)x["dir"], size = (long?)x["size"] ?? 0 }).ToList();
+                if (j.items.Any(x => x.path == "/")) throw new UserError("Choose a folder to copy, not the whole PS5.");
             }
-            return new { count = plan.Count, into };
-        }
-
-        /// <summary>A name that is not taken yet, so a download never replaces something on the PC.</summary>
-        static string Free(string dir, string name)
-        {
-            var p = Path.Combine(dir, name);
-            for (int i = 2; File.Exists(p) || Directory.Exists(p); i++) p = Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(name)} ({i}){Path.GetExtension(name)}");
-            return p;
+            var c = j.up ? j.paths.Count : j.items.Count; if (c == 0) throw new UserError("There is nothing to copy.");
+            j.name = (j.up ? Path.GetFileName(j.paths[0].TrimEnd('\\')) : PsPath.Name(j.items[0].path)) + (c > 1 ? $" and {c - 1} more" : "");
+            return _copies.Add(j);
         }
 
         async Task<object> Stream(JObject a, string which, int port, string refused)
@@ -316,6 +428,6 @@ namespace XyraL.Toolbox
             finally { if (job != null) { _jobs.TryRemove(job, out _); Interlocked.Decrement(ref _busy); } cts.Dispose(); }
         }
 
-        public void Dispose() { _klog?.Dispose(); _shell?.Dispose(); _browse?.Dispose(); _move?.Dispose(); }
+        public void Dispose() { _klog?.Dispose(); _shell?.Dispose(); _browse?.Dispose(); _move?.Dispose(); _side?.Dispose(); _pay?.Dispose(); _copies.Dispose(); }
     }
 }

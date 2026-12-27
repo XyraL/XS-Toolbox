@@ -11,11 +11,16 @@ namespace XyraL.Toolbox.Engine
     public static class Loader
     {
         /// <returns>The first words back when the loader refused the file, or null when it took it.</returns>
-        public static async Task<string> Send(string ip, int port, string file, Action<long, long> progress, Action<string> output, CancellationToken ct)
+        public static Task<string> Send(string ip, int port, string file, Action<long, long> progress, Action<string> output, CancellationToken ct)
         {
             // Read first: once the loader has seen half a file, it cannot be tried again.
             byte[] data;
             try { data = File.ReadAllBytes(file); } catch (IOException e) { throw new UserError("That file could not be read: " + e.Message); }
+            return Send(ip, port, data, progress, output, ct);
+        }
+
+        public static async Task<string> Send(string ip, int port, byte[] data, Action<long, long> progress, Action<string> output, CancellationToken ct)
+        {
             if (data.Length < 64) throw new UserError("That file is empty or cut off, so it was not sent.");
             var c = await Net.Connect(ip, port, 5000, ct,
                 $"The ELF loader is not running on port {port}. Jailbreak the PS5 again, or start your ELF loader, then send once more.").ConfigureAwait(false);

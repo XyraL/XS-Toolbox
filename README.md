@@ -1,12 +1,11 @@
 <h1 align="center">XyraL Toolbox</h1>
 
-<p align="center">One Windows app for your jailbroken <strong>PS5</strong>. Send payloads and mod menus, keep them updated, manage files and saves, and change your home screen pictures.</p>
+<p align="center">One Windows app for your jailbroken <strong>PS5</strong>. Manage your payloads and what starts by itself, send mod menus, copy files and saves, start games and control the fan.</p>
 
 <p align="center">
-  <a href="https://github.com/XyraL/XS-Toolbox/releases"><img src="https://img.shields.io/github/v/release/XyraL/XS-Toolbox?include_prereleases&style=flat-square&color=ff5fa8&label=release" alt="Latest release"></a>
+  <a href="https://github.com/XyraL/XS-Toolbox/releases"><img src="https://img.shields.io/github/v/release/XyraL/XS-Toolbox?style=flat-square&color=ff5fa8&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-55dcff?style=flat-square" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/PS5%20firmware-14.40%20tested-ff9a4d?style=flat-square" alt="Tested on PS5 firmware 14.40">
-  <img src="https://img.shields.io/badge/status-beta-ffd23f?style=flat-square" alt="Beta">
   <img src="https://img.shields.io/badge/licence-MIT-30d158?style=flat-square" alt="MIT licence">
   <a href="https://discord.gg/XRURAw4TM2"><img src="https://img.shields.io/badge/support-discord-5865F2?style=flat-square" alt="Support on Discord"></a>
 </p>
@@ -22,7 +21,7 @@
 ![The Home tab with GTA 6 running and a button to send its menu](docs/home.jpg)
 
 > [!NOTE]
-> **This is a beta, and it's still growing.** It works on firmware 14.40, but it has only been used with one PS5 so far. Other firmware should work if it has an ELF loader, but nobody has tried it yet. New features and fixes come often, and the app tells you when there is a new version. Found a bug or miss something? [Tell us](https://github.com/XyraL/XS-Toolbox/issues) or say it on [Discord](https://discord.gg/XRURAw4TM2).
+> **Tested on firmware 14.40, on one PS5 so far.** Other firmware should work if it has an ELF loader, but nobody has told us yet. The app tells you when there is a new version. Found a bug or miss something? [Tell us](https://github.com/XyraL/XS-Toolbox/issues) or say it on [Discord](https://discord.gg/XRURAw4TM2).
 
 ## What you need
 
@@ -44,19 +43,23 @@ Payloads stay loaded until the PS5 restarts, so do step 4 again after each jailb
 
 | Tab | What it does |
 |---|---|
-| **Home** | Shows if your PS5 is on, which game is running, and what to do next |
+| **Home** | Shows if your PS5 is on, which game is running, storage and temperatures, and what to do next. With the XyraL Helper also the fan, restart and power off |
 | **Mod menus** | The XyraLScripts menus for GTA 6 and Black Ops II. Checks your firmware and game version first, and can send the GTA 6 menu when the game starts. |
-| **Payloads** | 39 picked payloads and the community list, from their makers' own pages. One click downloads, updates or sends them. |
+| **Payloads** | 39 picked payloads and the community list, from their makers' own pages. One click downloads, updates or sends them. **On your PS5** shows the ones that stay on the console, with versions, updates and what runs now. **Start-up** changes what starts by itself after the jailbreak. |
 | **Send** | Drop any `.elf` or `.bin` and send it. Setups send several in a row. |
-| **Files** | Browse the PS5, copy files both ways, edit text files, rename and delete |
-| **Games** | Your installed games with their versions, and copies of their saves on your PC |
+| **Files** | Browse and search the PS5, copy files both ways with pause and continue, look at pictures, edit text files, move, rename and delete. With the XyraL Helper also copy between drives and unpack `.zip` files |
+| **Games** | Your installed games with their versions and sizes. Start and close them, install `.pkg` files, and keep copies of saves on your PC, by hand or each time you close a game |
+| **Captures** | Your screenshots and clips, sorted by day and game. Look at them big, or copy them to your PC |
 | **Looks** | Make a 4K background or an icon and send it over for [Home Screen Manager](https://github.com/lazyboy6791/PS5HomeScreenManager) |
 | **Logs** | The live system log, and what our menu logs mean in plain words |
-| **Tools** | A shell on the PS5, the control pages of other payloads, and a file checker |
+| **Tools** | A shell on the PS5, a list of what is running, messages on the PS5's screen, the control pages of other payloads, and a file checker |
 | **Settings** | Colours, background, ports and protection |
 
+Press `Ctrl+K` anywhere to find a game, payload, menu or folder.
+
 ![The Mod menus tab](docs/menus.jpg)
-![The Payloads tab](docs/payloads.jpg)
+![The payloads on the PS5, with their versions and updates](docs/payloads.jpg)
+![The start-up list](docs/startup.jpg)
 ![The Looks tab](docs/looks.jpg)
 
 ## Good to know
@@ -74,7 +77,9 @@ Payloads stay loaded until the PS5 restarts, so do step 4 again after each jailb
 | It can't find your PS5 | Check that the PC and PS5 are on the same network, then type the IP yourself |
 | It finds the PS5, but sending fails | Start your ELF loader again. If yours uses another port, change it in **Settings**. |
 | Files, Games or Looks ask for the file server | Press **Start the file server**. If you use the one from etaHEN, set the file server port to `1337` in **Settings**. |
+| A `.pkg` install doesn't start | Allow the app in the Windows firewall for private networks. Your jailbreak also has to be able to install packages. |
 | Windows or your antivirus blocks the app | It's new and not signed. You can compare its fingerprint with the one on the release page, or build it yourself. |
+| The XyraL Helper says another PC started it | Press **Take over** on Home. Each helper only listens to the PC that sent it. |
 | A mod menu doesn't load | Open **Logs** and pick the menu. It says what went wrong. |
 
 Still stuck? [Open an issue](https://github.com/XyraL/XS-Toolbox/issues) with your firmware, what you pressed and what you saw.
@@ -94,16 +99,19 @@ npm install --no-save playwright
 node test/engine.test.mjs out/XyraL-Toolbox.exe test-run
 ```
 
+The XyraL Helper, our own payload for the PS5, has its own build and tests in [helper](helper).
+
 ## Credits
 
 - **[ps5-payload-dev](https://github.com/ps5-payload-dev)** for the file server, system log, shell and ELF loader the app works with
 - **[lazyboy6791](https://github.com/lazyboy6791)** for Home Screen Manager
+- **[itsPLK](https://github.com/itsPLK)** for the autoloaders and Payload Manager, which start the payloads after a jailbreak
 - **[lucaszhongsj](https://github.com/lucaszhongsj/ps5-payloads-atlas)** for the list of payload versions
 - **Everyone whose payload is in the list.** Each one links to its own project.
 - **XyraLScripts** for the app
 
 ## License
 
-[MIT](LICENSE). Fonts, libraries and pictures have their own terms, see [NOTICE.md](NOTICE.md).
+[MIT](LICENSE). The payload in [helper](helper) is a separate program under [GPL-3.0-or-later](helper/LICENSE). Fonts, libraries and pictures have their own terms, see [NOTICE.md](NOTICE.md).
 
 For consoles you own. Not affiliated with Sony, Rockstar Games, Take-Two or Activision.

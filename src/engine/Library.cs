@@ -115,7 +115,7 @@ namespace XyraL.Toolbox.Engine
             return o;
         }
 
-        public static async Task<string> Backup(Ftp ftp, string root, string user, string title, string gameName, bool auto, Action<string, long, long> progress, CancellationToken ct)
+        public static async Task<string> Backup(Ftp ftp, string root, string user, string title, string gameName, bool auto, Action<string, long, long> progress, CancellationToken ct, bool own = false)
         {
             Check(user, title);
             var plan = new List<(string remote, string rel, long size)>();
@@ -126,7 +126,7 @@ namespace XyraL.Toolbox.Engine
                 plan.AddRange(w.Where(x => !x.e.dir).Select(x => (from + "/" + x.rel, k + "/" + x.rel, x.e.size)));
             }
             if (plan.Count == 0) throw new UserError("There is no save for that game and user yet.");
-            var dir = Path.Combine(root, title, DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + (auto ? " (before restore)" : "")); var tmp = dir + ".part";
+            var dir = Path.Combine(root, title, DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + (auto ? " (before restore)" : own ? " (automatic)" : "")); var plain = dir; for (int k = 2; Directory.Exists(dir) || Directory.Exists(dir + ".part"); k++) dir = plain + " " + k; var tmp = dir + ".part";
             Directory.CreateDirectory(tmp);
             try
             {
@@ -140,11 +140,26 @@ namespace XyraL.Toolbox.Engine
                     if (got != p.size) throw new UserError("The save changed while it was being copied. Close the game, then back up again.");
                     done += got; files.Add(new JObject { ["path"] = p.rel, ["size"] = got, ["sha256"] = Files.Sha256(file) });
                 }
-                File.WriteAllText(Path.Combine(tmp, "backup.json"), new JObject { ["app"] = "XyraL Toolbox", ["format"] = 1, ["title"] = title, ["name"] = gameName, ["user"] = user, ["made"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["auto"] = auto, ["files"] = files }.ToString());
+                File.WriteAllText(Path.Combine(tmp, "backup.json"), new JObject { ["app"] = "XyraL Toolbox", ["format"] = 1, ["title"] = title, ["name"] = gameName, ["user"] = user, ["made"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["auto"] = auto, ["own"] = own, ["files"] = files }.ToString());
                 Directory.Move(tmp, dir);
                 return dir;
             }
             catch { try { Directory.Delete(tmp, true); } catch (IOException) { } throw; }
+        }
+
+        /// <summary>
+        /// The copy that is made when a game closes. One that is the same as the last is not kept, and of
+        /// these automatic ones only the newest ten per game stay. Copies made by hand are never removed.
+        /// </summary>
+        public static async Task<string> Automatic(Ftp ftp, string root, string user, string title, string name, Action<string, long, long> progress, CancellationToken ct)
+        {
+            JObject Info(string d) => JObject.Parse(File.ReadAllText(Path.Combine(d, "backup.json")));
+            string Print(string d) => string.Join("\n", Info(d)["files"].Select(f => (string)f["path"] + (string)f["sha256"]).OrderBy(x => x, StringComparer.Ordinal));
+            List<string> Old() => Backups(root).Where(b => (string)b["title"] == title && (string)b["user"] == user).Select(b => (string)b["dir"]).ToList();
+            var before = Old().FirstOrDefault(); var dir = await Backup(ftp, root, user, title, name, false, progress, ct, true).ConfigureAwait(false);
+            if (before != null && Print(before) == Print(dir)) { Directory.Delete(dir, true); return null; }
+            foreach (var d in Old().Where(d => (bool?)Info(d)["own"] == true).Skip(10)) try { Directory.Delete(d, true); } catch (IOException) { }
+            return dir;
         }
 
         public static JArray Backups(string root)
@@ -155,7 +170,7 @@ namespace XyraL.Toolbox.Engine
                 try
                 {
                     var j = JObject.Parse(File.ReadAllText(Path.Combine(d, "backup.json")));
-                    o.Add(new JObject { ["dir"] = d, ["title"] = j["title"], ["name"] = j["name"], ["user"] = j["user"], ["made"] = j["made"], ["auto"] = j["auto"], ["size"] = j["files"].Sum(f => (long)f["size"]) });
+                    o.Add(new JObject { ["dir"] = d, ["title"] = j["title"], ["name"] = j["name"], ["user"] = j["user"], ["made"] = j["made"], ["auto"] = j["auto"], ["own"] = j["own"], ["size"] = j["files"].Sum(f => (long)f["size"]) });
                 }
                 catch (Exception e) when (e is IOException || e is JsonException || e is NullReferenceException || e is ArgumentNullException) { }
             return new JArray(o.OrderByDescending(x => (long)x["made"]));
