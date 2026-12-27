@@ -1,7 +1,8 @@
 import { fill, S, call, on, h, btn, ibtn, icon, toast, confirm, job, size, when, run, tell } from './core.js';
 import { needFtp } from './console.js';
-import { startGame, closeGame, installFiles, room } from './play.js';
+import { startGame, closeGame, installFiles, joinPieces, room } from './play.js';
 import { setAuto } from './auto.js';
+import { setups } from './data.js';
 
 let saves = null, backups = [], reading = false, word = '', order = 'name', wide = new Map(), sizes = new Map();
 const total = id => sizes.get(id)?.reduce((a, p) => a + p.size, 0);
@@ -37,7 +38,7 @@ export default {
         : [h('p.note', reading ? 'Reading your games…' : w ? 'No game with that name.' : 'No installed games were found.')]));
     }
     function detail() {
-      const g = S.games.get(pick), ss = (saves ?? []).filter(s => s.title === pick), bs = backups.filter(b => !pick || b.title === pick), m = S.menus.find(m => m.titleId === pick);
+      const g = S.games.get(pick), ss = (saves ?? []).filter(s => s.title === pick), bs = backups.filter(b => !pick || b.title === pick), m = S.menus.find(m => setups(m).some(x => x.titleId === pick));
       const parts = sizes.get(pick), art = wide.get(pick), house = parts?.find(p => p.what === 'Game' || p.what === 'Folder');
       fill(side, g && art && h('div.gart', { style: { 'background-image': `url("shots/${encodeURIComponent(art)}")` } }), h('h2', g ? g.title : 'Saves'), g && h('p.meta', g.ps5 ? 'PS5' : 'PS4', h('span.mono', g.id), g.version && `version ${g.version}`), !g && h('p.note', 'Pick a game to copy its save.'),
         g && (g.id === S.status?.titleId ? btn('Close the game', () => closeGame(g.id, g.title), { icon: 'power' }) : btn('Start the game', () => startGame(g.id, g.title), { kind: 'main', icon: 'play' })),
@@ -50,8 +51,8 @@ export default {
         h('label.flag', h('input', { type: 'checkbox', checked: !!S.settings.autoSaves, onchange: e => run(() => setAuto(e.target.checked)) }), h('span', h('b', 'Copy saves by itself'), h('small', 'When you close a game while this app is open. The newest ten per game are kept.'))));
     }
     function draw() {
-      const wait = needFtp('your games'); top.hidden = !!wait; el.classList.toggle('alone', !!wait && !backups.length);
-      if (wait) fill(grid, wait); else { fill(top, h('div', h('h1', 'Games'), h('p', reading ? 'Reading…' : `${[...S.games.values()].filter(g => !g.partial).length} installed`)), find, h('select.sort', { 'aria-label': 'Order', onchange: e => { order = e.target.value; list(); if (order === 'size') run(measure); } }, [['name', 'By name'], ['size', 'By size']].map(([v, t]) => h('option', { value: v, selected: v === order }, t))), btn('Install a .pkg', () => installFiles(), { icon: 'plus' }), btn('Copy all saves', all, { icon: 'down', disabled: !saves?.length }), ibtn('refresh', 'Read again', read)); list(); }
+      const wait = needFtp('your games'); el.classList.toggle('alone', !!wait && !backups.length);
+      if (wait) { fill(top, h('div', h('h1', 'Games')), btn('Join .pkg pieces', () => joinPieces(), { icon: 'payloads' })); fill(grid, wait); } else { fill(top, h('div', h('h1', 'Games'), h('p', reading ? 'Reading…' : `${[...S.games.values()].filter(g => !g.partial).length} installed`)), find, h('select.sort', { 'aria-label': 'Order', onchange: e => { order = e.target.value; list(); if (order === 'size') run(measure); } }, [['name', 'By name'], ['size', 'By size']].map(([v, t]) => h('option', { value: v, selected: v === order }, t))), btn('Install a .pkg', () => installFiles(), { icon: 'plus' }), btn('Join .pkg pieces', () => joinPieces(), { icon: 'payloads' }), btn('Copy all saves', all, { icon: 'down', disabled: !saves?.length }), ibtn('refresh', 'Read again', read)); list(); }
       detail();
     }
     draw(); books(); more(); document.addEventListener('saved', books); if (S.games.size === 0 || [...S.games.values()].some(g => g.partial) || !saves) run(read);

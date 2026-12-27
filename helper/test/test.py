@@ -3,7 +3,7 @@
 import hashlib, hmac, io, json, os, random, shutil, signal, socket, stat, struct, subprocess, sys, tempfile, threading, time, zipfile, zlib
 
 OUT, WHICH = sys.argv[1], sys.argv[2:] or ['base', 'zip', 'fan', 'race']
-INFO, PUT, GET, WALK, COPY, MOVE, HASH, UNZIP, DEL, MKDIR, POWER, FAN, INSTALL, QUIT = range(1, 15)
+INFO, PUT, GET, WALK, COPY, MOVE, HASH, UNZIP, DEL, MKDIR, POWER, FAN, INSTALL, QUIT, FORGET, REMOTE = range(1, 17)
 OK, ERR, PROGRESS, DATA = range(100, 104)
 KEY = bytes(range(1, 33)); right = wrong = 0
 def is_(n, a, b):
@@ -91,6 +91,18 @@ def base():
     # Power and installing
     r.set('power', 1); yes('power said no', '80a40001' in c.do(POWER, b'\1')[1]); r.set('power', 0); is_('power', [c.do(POWER, bytes([i]))[0] for i in (0, 1, 2, 3, 4)], [False, True, True, True, False]); is_('and that', r.said(), ['power 1', 'power 2', 'power 3'])
     k = r.link(); k.send(COPY, s('/data/huge') + s('/data/huge3')); k.frame(); yes('not while it works', 'busy' in c.do(POWER, b'\3')[1]); k.s.close(); time.sleep(1); is_('power stayed on', r.said(), []); r.set('install', 0x80990015 - (1 << 32)); is_('install', (c.do(INSTALL, s('http://1.2.3.4/a.pkg')), r.said()), ((True, struct.pack('<I', 0x80990015)), ['install http://1.2.3.4/a.pkg']))
+    # Screenshots and clips: the PS5 deletes them, and nothing else gets there
+    av = '/user/av_contents/'; pic = av + 'photo/NPXS40087/PPSA01547/01/a.jxr'; clip = av + 'video/x/b.WEBM'
+    for q in (pic, clip, av + 'photo/a.meta', av + 'thumbnails/photo/a.jxr', '/user/app/a.jxr'): os.makedirs(os.path.dirname(r.f(q)), exist_ok=True); open(r.f(q), 'w').write('x')
+    os.makedirs(r.f(av + 'photo/dir.jpg')); is_('not a capture', [c.do(FORGET, s(q))[0] for q in (av + 'photo/a.meta', av + 'thumbnails/photo/a.jxr', '/user/app/a.jxr', av + 'photo/../../app/a.jxr', av + 'photo/.jxr', av + 'photo', av + 'photo/dir.jpg', av + 'video/a.jxr', av + 'photo/no.jxr', '/data/half', '')], [False] * 11); is_('and the PS5 was not asked', r.said(), [])
+    r.set('forget', 0x80010005 - (1 << 32)); is_('the PS5 refuses', (c.do(FORGET, s(pic)), os.path.exists(r.f(pic))), ((True, struct.pack('<I', 0x80010005)), True)); r.set('forget', 1); yes('it says yes and does nothing', 'still there' in c.do(FORGET, s(pic))[1]); r.set('forget', 0); r.said()
+    is_('captures go', [c.do(FORGET, s(q)) for q in (pic, clip)], [(True, bytes(4))] * 2); is_('really', ([os.path.exists(r.f(q)) for q in (pic, clip)], r.said()), ([False, False], ['forget ' + pic, 'forget ' + clip])); yes('only once', 'not there' in c.do(FORGET, s(pic))[1])
+    # Remote play
+    rp = lambda k: (lambda a: json.loads(a[1]) if a[0] else a[1])(c.do(REMOTE, bytes([k]))); r.said(); me = {'user': 0x10000001, 'name': 'Player1', 'id': '0102030405060788', 'on': 1, 'allowed': 1, 'pin': 0}
+    is_('remote play is on', rp(0), me); is_('looking changes nothing', r.said(), []); is_('a code', rp(2), {**me, 'pin': 1234567}); is_('the code is given back', rp(3), me); is_('in that order', r.said(), ['remote 2', 'remote 3'])
+    r.set('remote', 1); is_('it is off', rp(0), {**me, 'on': 0, 'allowed': 0}); yes('no code while it is off', 'is off' in rp(2)); is_('turned on', rp(1), me); r.set('remote', 3); is_('an older system', rp(0), {**me, 'allowed': -1}); r.set('remote', 4); yes('no code from this PS5', 'Link Device' in rp(2))
+    r.set('remote', 0); r.set('account', 1); is_('a user without an account', rp(0), {**me, 'id': '', 'allowed': -1}); yes('no link without one', 'no account' in rp(2)); r.set('account', 2); is_('nobody there', rp(0), {'user': 0, 'name': '', 'id': '', 'on': 1, 'allowed': -1, 'pin': 0}); r.set('account', 0)
+    is_('nonsense', [c.do(REMOTE, x)[0] for x in (b'', bytes([4]), bytes(2))], [False] * 3); r.said()
     # A newer helper takes over, also from one that is busy
     k = r.link(); k.send(COPY, s('/data/huge') + s('/data/huge4')); k.frame(); old = r.p; r.start(); o, e = old.communicate(timeout=20); is_('the old one goes', (old.returncode, e), (0, b'')); c2 = r.link(); is_('the new one works', (c2.do(INFO)[0], os.path.exists(r.f('/data/huge4')), r.left()), (True, False, []))
     shutil.rmtree(other, ignore_errors=True); c2.send(QUIT); is_('quit', c2.answer(), (True, b'')); o, e = r.p.communicate(timeout=20); is_('it left', (r.p.returncode, e[:2000]), (0, b'')); shutil.rmtree(r.top, ignore_errors=True)

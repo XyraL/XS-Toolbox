@@ -25,7 +25,7 @@ const loader = () => listen(9021, c => {
     c.write(`hello from ${id ?? 'payload'}\n`); setTimeout(() => { ({ ftpsrv: ftp, klogsrv: klog, shsrv: shell, 'ps5-payload-manager': mgr, ps5homescreenmanager: () => page(9797, 'Home Screen Manager') })[id]?.(); }, 500);
   });
 });
-const klog = () => listen(3232, c => { let n = 0; const t = setInterval(() => c.write(++n % 9 === 0 ? `<118>[SceShellCore] ERROR 0x80020002 while opening\n` : n % 23 === 0 ? `<118>[Syscore] coredump: SIGSEGV in eboot.bin\n` : `<118>[SceShellUI] frame ${n} ok\n`), 40); c.on('close', () => clearInterval(t)); });
+const logs = new Set(), klog = () => listen(3232, c => { let n = 0; logs.add(c); c.on('error', () => { }); c.resume(); const t = setInterval(() => c.write(st.calm ? `<118>[SceShellUI] calm ${++n}\n` : ++n % 9 === 0 ? `<118>[SceShellCore] ERROR 0x80020002 while opening\n` : n % 23 === 0 ? `<118>[Syscore] coredump: SIGSEGV in eboot.bin\n` : `<118>[SceShellUI] frame ${n} ok\n`), 40); c.on('close', () => { clearInterval(t); logs.delete(c); }); });
 // Talks like shsrv: a greeting, a prompt after every answer, and the same column layouts.
 const apps = () => fs.readdirSync(path.join(root, 'user/appmeta')), hum = b => { let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return b.toFixed(1).padStart(6) + 'BKMGT'[i]; };
 const fetchPkg = async url => {
@@ -80,4 +80,4 @@ const ftp = () => listen(2121, c => {
 });
 loader(); if (process.env.FAKE_FTP) ftp();
 // The tests steer it over http.
-http.createServer((q, r) => { let b = ''; q.on('data', d => b += d); q.on('end', async () => { const o = b ? JSON.parse(b) : {}; const { drop, start, ...set } = o; Object.assign(st, set); if (drop) for (const s of socks) s.destroy(); if (start === 'ftp') ftp(); if (start === 'shell') shell(); if (start === 'manager') mgr(); if (start === 'nohelper') await helperOff(); if (o.fetch) await fetchPkg(o.fetch); if (o.on === false) { await helperOff(); for (const [p, s] of servers) s.close(); servers.clear(); for (const s of socks) s.destroy(); } if (o.on === true) loader(); r.end(JSON.stringify(st)); }); }).listen(at(7999), '127.0.0.1', () => console.log('fake PS5 ready'));
+http.createServer((q, r) => { let b = ''; q.on('data', d => b += d); q.on('end', async () => { const o = b ? JSON.parse(b) : {}; const { drop, start, ...set } = o; Object.assign(st, set); if (drop) for (const s of socks) s.destroy(); if (start === 'ftp') ftp(); if (start === 'shell') shell(); if (start === 'klog') klog(); if (set.line) for (const c of logs) c.write(set.line + '\n'); if (start === 'manager') mgr(); if (start === 'nohelper') await helperOff(); if (o.fetch) await fetchPkg(o.fetch); if (o.on === false) { await helperOff(); for (const [p, s] of servers) s.close(); servers.clear(); for (const s of socks) s.destroy(); } if (o.on === true) loader(); r.end(JSON.stringify(st)); }); }).listen(at(7999), '127.0.0.1', () => console.log('fake PS5 ready'));

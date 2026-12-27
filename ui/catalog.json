@@ -48,10 +48,20 @@
   "by": "ps5-payload-dev"
  },
  {
+  "id": "kstuff-ng-14xx",
+  "group": "jb",
+  "name": "kstuff-ng 14.xx (ElKerninoStuff)",
+  "desc": "Kernel patches that homebrew and mounted games rely on. Made for firmware 14.00 to 14.42.",
+  "repo": "Fenix46/kstuff-ng-14.xx",
+  "pattern": "^kstuff\\.elf$",
+  "by": "Fenix46",
+  "fw": "14"
+ },
+ {
   "id": "kstuff-ng-14",
   "group": "jb",
-  "name": "kstuff-ng for firmware 14.xx",
-  "desc": "Kernel patches that homebrew and mounted games rely on. This is the build for 14.xx.",
+  "name": "kstuff-ng, EchoStretch’s build for 14.xx",
+  "desc": "The same patches from the main kstuff-ng project. Use one of the two, not both.",
   "repo": "EchoStretch/kstuff-ng",
   "pattern": "^kstuff-14xx\\.elf$",
   "by": "EchoStretch",

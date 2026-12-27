@@ -13,7 +13,7 @@ namespace XyraL.Toolbox.Engine
 {
     public class ConsoleInfo
     {
-        public string ip, name, firmware, titleId, titleName, via;
+        public string id, ip, name, firmware, titleId, titleName, via;
         public bool standby;
     }
 
@@ -36,7 +36,7 @@ namespace XyraL.Toolbox.Engine
             if (G("host-type") != null && G("host-type") != "PS5") return null;
             var sv = G("system-version"); string fw = null;
             if (sv != null && sv.Length == 8 && sv.All(char.IsDigit)) fw = int.Parse(sv.Substring(0, 2)) + "." + sv.Substring(2, 2);
-            return new ConsoleInfo { ip = ip, name = G("host-name"), firmware = fw, titleId = G("running-app-titleid"), titleName = G("running-app-name"), standby = lines[0].Contains(" 620"), via = "ddp" };
+            return new ConsoleInfo { id = G("host-id"), ip = ip, name = G("host-name"), firmware = fw, titleId = G("running-app-titleid"), titleName = G("running-app-name"), standby = lines[0].Contains(" 620"), via = "ddp" };
         }
 
         /// <summary>Asks the addresses given and collects the answers until the time is up.</summary>

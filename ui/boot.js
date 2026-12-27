@@ -1,6 +1,6 @@
 // Payloads that live on the PS5: which ones, which version, what runs, and what starts by itself after the jailbreak.
 import { fill, S, call, on, tell, h, btn, ibtn, icon, toast, dialog, confirm, job, size, day, set, run } from './core.js';
-import { send, have, stale, download, panel, port, needFtp, warnFw, check } from './console.js';
+import { send, have, stale, download, panel, port, needFtp, warnFw, firmware, check } from './console.js';
 import { allItems, community, byId, newer } from './data.js';
 
 const MGR = 'manager', LDR = 'elfldr', PM = 'ps5-payload-manager';
@@ -12,7 +12,8 @@ const plain = n => n.toLowerCase().replace(/\.(elf|bin)$/, '').replace(/[-_ .]v?
 const inName = n => n.match(/[-_ .]v?(\d+(?:\.\d+)+[\w.]*?)(?:[-_]ps5)?\.(?:elf|bin)$/i)?.[1];
 /** A name without its version, so that the start-up list stays right after an update. */
 const tidy = n => n.replace(/[-_ .]v?\d+(\.\d+)+[\w.-]*?(?=\.(elf|bin)$)|[-_ .]v\d+\w*(?=\.(elf|bin)$)/i, '').replace(/[#,\\/]/g, '-').replace(/^[!@\s.]+/, '');
-function like(file) { const n = plain(file), o = new Map(); for (const i of [...allItems(), ...community()]) if ((i.file && plain(i.file) === n) || i.id.replace(/-/g, '') === n) o.set(i.id, i); return [...o.values()]; }
+/** Payloads that this file could be. Many projects call theirs the same (kstuff.elf), so one made for exactly this firmware comes before the others. */
+function like(file, all) { const n = plain(file), o = new Map(); for (const i of [...allItems(), ...community()]) if ((i.file && plain(i.file) === n) || i.id.replace(/-/g, '') === n) o.set(i.id, i); const l = [...o.values()], f = firmware()?.split('.')[0], mine = f && !all ? l.filter(i => i.fw === f) : []; return mine.length ? mine : l; }
 
 /** Its fingerprint tells for sure. The name is only a guess, and says nothing when more than one payload uses it. */
 export function who(x) {
@@ -52,7 +53,7 @@ async function later(ip) {
   const add = {}; let n = 0;
   for (const x of places().flatMap(p => p.items)) {
     if (x.repo || !x.sha || S.known[x.sha] || asked.has(x.sha)) continue; asked.add(x.sha);
-    for (const it of like(x.file).slice(0, 4)) { const repo = it.source?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)/)?.[1]; if (!repo || n++ > 14) continue; const v = await call('version', { repo, sha: x.sha }).catch(() => null); if (v) { add[x.sha] = [it.id, v]; break; } }
+    for (const it of like(x.file, true).slice(0, 6)) { const repo = it.source?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)/)?.[1]; if (!repo || n++ > 14) continue; const v = await call('version', { repo, sha: x.sha }).catch(() => null); if (v) { add[x.sha] = [it.id, v]; break; } }
   }
   if (Object.keys(add).length) { Object.assign(S.known, add); await call('known', { add }); tell('boot'); }
 }

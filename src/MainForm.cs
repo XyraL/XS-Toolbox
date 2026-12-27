@@ -86,6 +86,15 @@ namespace XyraL.Toolbox
             w.Navigate(Origin + "index.html");
         }
 
+        FormWindowState _was; Rectangle _spot; bool _full;
+        /// <summary>Remote play over the whole screen, without the edges of the window.</summary>
+        public void Full(bool on)
+        {
+            if (on == _full) return; _full = on;
+            if (on) { _was = WindowState; _spot = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds; var all = _hidden ? new Rectangle(-20000, 0, 1600, 900) : Screen.FromControl(this).Bounds; WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.None; Bounds = all; }
+            else { FormBorderStyle = FormBorderStyle.Sizable; Bounds = _spot; WindowState = _was; }
+        }
+
         static readonly Dictionary<string, string> Types = new Dictionary<string, string>
         {
             [".html"] = "text/html; charset=utf-8", [".css"] = "text/css; charset=utf-8", [".js"] = "text/javascript; charset=utf-8", [".json"] = "application/json",
@@ -118,11 +127,18 @@ namespace XyraL.Toolbox
             try { BeginInvoke((Action)(() => { if (!IsDisposed) _web.CoreWebView2?.PostWebMessageAsJson(json); })); } catch (InvalidOperationException) { }
         }
 
-        /// <summary>Keeps Windows from going to sleep in the middle of a long copy. The screen may still turn off.</summary>
-        public void StayAwake(bool on)
+        /// <summary>Pictures and sound of remote play. They go as plain text, which is quicker than JSON.</summary>
+        public void PostText(string s)
         {
             if (IsDisposed || !IsHandleCreated) return;
-            try { BeginInvoke((Action)(() => SetThreadExecutionState(on ? 0x80000001 : 0x80000000))); } catch (InvalidOperationException) { }
+            try { BeginInvoke((Action)(() => { if (!IsDisposed) _web.CoreWebView2?.PostWebMessageAsString(s); })); } catch (InvalidOperationException) { }
+        }
+
+        /// <summary>Keeps Windows from going to sleep in the middle of a long copy. The screen may still turn off then, but not while someone plays.</summary>
+        public void StayAwake(bool on, bool screen = false)
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            try { BeginInvoke((Action)(() => SetThreadExecutionState(on ? screen ? 0x80000003 : 0x80000001 : 0x80000000))); } catch (InvalidOperationException) { }
         }
         [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
 

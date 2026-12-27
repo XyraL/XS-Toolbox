@@ -17,7 +17,7 @@ export function hero(el) {
   if (!S.settings.ip) [t, p, acts] = ['Let’s find your PS5', 'Turn it on, jailbreak it, and keep it on the same network as this PC.', [btn('Find my PS5', pickConsole, { kind: 'main big', icon: 'refresh' })]];
   else if (!s) [p, acts] = [`Asking ${name()}…`, [see]];
   else if (!s.online) [t, p, acts] = ['Your PS5 is quiet', `Nothing answers at ${s.ip}. It may be off, or it got a new address.`, [btn('Look again', check, { kind: 'main big', icon: 'refresh' }), btn('Find it', pickConsole, { kind: 'big' })]];
-  else if (s.standby) [t, p, acts] = [`${name()} is in rest mode`, 'Wake it with the controller, then jailbreak it again if you have to.', [btn('Look again', check, { kind: 'main big', icon: 'refresh' })]];
+  else if (s.standby) [t, p, acts] = [`${name()} is in rest mode`, s.linked ? 'Wake it from here. If the jailbreak is gone afterwards, do it again.' : 'Wake it with the controller, then jailbreak it again if you have to.', [s.linked && btn('Wake it', async () => { await call('remoteWake'); toast('The PS5 was called. It takes about half a minute.'); }, { kind: 'main big', icon: 'power' }), btn('Look again', check, { kind: s.linked ? 'big' : 'main big', icon: 'refresh' })]];
   else if (runs && m.when === 'open') [t, p, acts] = [`${m.short} is running`, 'Your menu is ready to go over.', [btn(`Send the ${m.short} menu`, () => trySend(m), { kind: 'main big', icon: 'send' }), end, see]];
   else if (runs && m.when === 'menu') [t, p, acts] = [`${game(m)} is running`, 'Wait about a minute at its main menu, then send the menu. It lasts for one match.', [btn(`Send the ${m.short} menu`, () => trySend(m), { kind: 'main big', icon: 'send' }), end, see]];
   else if (runs) [t, p, acts] = [`${s.titleName ?? m.short} is running`, 'Close it before you send this menu. It loads while the game starts.', [end, see]];
@@ -25,7 +25,7 @@ export function hero(el) {
   else if (m.when === 'menu') [p, acts] = ['Start the game and wait about a minute at its main menu. Then send the menu from here.', [begin, see]];
   else [p, acts] = ['Send it while the game is closed, then start the game.', [btn('Send the menu', () => trySend(m), { kind: 'main big', icon: 'send' }), begin, see]];
   const armed = S.menus.find(m => m.slug === S.armed);
-  const k = JSON.stringify([t, p, S.armed, m.slug, s?.titleId, S.lib[it.id]?.version, it.version]); if (el.dataset.k === k) return; el.dataset.k = k;
+  const k = JSON.stringify([t, p, s?.linked, S.armed, m.slug, s?.titleId, S.lib[it.id]?.version, it.version]); if (el.dataset.k === k) return; el.dataset.k = k;
   const had = document.activeElement?.dataset?.m;
   fill(el, h('div.shelf', { role: 'group', 'aria-label': 'Mod menus' }, S.menus.map(x => h('button.tile', { type: 'button', 'data-m': x.slug, 'aria-pressed': String(x === m), 'aria-label': x.name, style: { '--art': `url("${x.art}")`, '--pos': x.pos }, onclick: () => choose(x) }, s?.titleId === x.titleId && h('i.lamp'))), h('div.name', h('b', game(m)), h('span', m.mode)),
       h('button.tile.more', { type: 'button', 'aria-label': 'All payloads', onclick: () => go('payloads') }, icon('payloads'))),

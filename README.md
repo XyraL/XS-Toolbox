@@ -1,6 +1,6 @@
 <h1 align="center">XyraL Toolbox</h1>
 
-<p align="center">One Windows app for your jailbroken <strong>PS5</strong>. Manage your payloads and what starts by itself, send mod menus, copy files and saves, start games and control the fan.</p>
+<p align="center">One Windows app for your jailbroken <strong>PS5</strong>. Play it on your PC, manage your payloads, send mod menus, copy files and saves, and see how your console is doing.</p>
 
 <p align="center">
   <a href="https://github.com/XyraL/XS-Toolbox/releases"><img src="https://img.shields.io/github/v/release/XyraL/XS-Toolbox?style=flat-square&color=ff5fa8&label=release" alt="Latest release"></a>
@@ -43,24 +43,34 @@ Payloads stay loaded until the PS5 restarts, so do step 4 again after each jailb
 
 | Tab | What it does |
 |---|---|
-| **Home** | Shows if your PS5 is on, which game is running, storage and temperatures, and what to do next. With the XyraL Helper also the fan, restart and power off |
+| **Home** | Shows if your PS5 is on, which game is running, storage and temperatures, what takes the room, and what to do next. Wakes the PS5 from rest mode once this PC is linked. With the XyraL Helper also the fan, restart and power off |
+| **Remote play** | Your PS5's picture and sound in the app, with a controller, the keyboard or the mouse. Nothing else to install. See [Remote play](#remote-play) |
 | **Mod menus** | The XyraLScripts menus for GTA 6, Black Ops II and Black Ops III. Checks your firmware and game version first, and can send the GTA 6 menu when the game starts. |
-| **Payloads** | 39 picked payloads and the community list, from their makers' own pages. One click downloads, updates or sends them. **On your PS5** shows the ones that stay on the console, with versions, updates and what runs now. **Start-up** changes what starts by itself after the jailbreak. |
+| **Payloads** | 40 picked payloads and the community list, from their makers' own pages. One click downloads, updates or sends them. **On your PS5** shows the ones that stay on the console, with versions, updates and what runs now. **Start-up** changes what starts by itself after the jailbreak. |
 | **Send** | Drop any `.elf` or `.bin` and send it. Setups send several in a row. |
 | **Files** | Browse and search the PS5, copy files both ways with pause and continue, look at pictures, edit text files, move, rename and delete. With the XyraL Helper also copy between drives and unpack `.zip` files |
-| **Games** | Your installed games with their versions and sizes. Start and close them, install `.pkg` files, and keep copies of saves on your PC, by hand or each time you close a game |
-| **Captures** | Your screenshots and clips, sorted by day and game. Look at them big, or copy them to your PC |
+| **Games** | Your installed games with their versions and sizes. Start and close them, install `.pkg` files, also ones that come in pieces, with a check that they fit your game, and keep copies of saves on your PC, by hand or each time you close a game |
+| **Captures** | Your screenshots and clips, sorted by day and game. Look at them big, copy them to your PC, or delete them from the PS5 |
 | **Looks** | Make a 4K background or an icon and send it over for [Home Screen Manager](https://github.com/lazyboy6791/PS5HomeScreenManager) |
 | **Logs** | The live system log, and what our menu logs mean in plain words |
-| **Tools** | A shell on the PS5, a list of what is running, messages on the PS5's screen, the control pages of other payloads, and a file checker |
+| **Tools** | Live folder, crash catcher, temperatures and play time, what takes the room, a shell, what is running, messages on the PS5's screen, the control pages of other payloads, a file checker, joining `.pkg` pieces, and moving the app to another PC |
 | **Settings** | Colours, background, ports and protection |
 
 Press `Ctrl+K` anywhere to find a game, payload, menu or folder.
 
+![The Tools page, with a card for each tool](docs/tools.jpg)
+![Temperatures and play time](docs/health.jpg)
 ![The Mod menus tab](docs/menus.jpg)
 ![The payloads on the PS5, with their versions and updates](docs/payloads.jpg)
 ![The start-up list](docs/startup.jpg)
 ![The Looks tab](docs/looks.jpg)
+
+## Remote play
+
+1. Press **Remote play** and link this PC with your PS5. You do that once. With the XyraL Helper running, the app gets the code by itself. Without it, open **Settings > System > Remote Play > Link Device** on the PS5 and type the code.
+2. Press **Play**. Use a controller on your PC, the keyboard, or the buttons on the screen.
+
+`F11` fills the whole screen, `F9` takes a picture. It works in your own network, and only one device can play at a time. The user on the PS5 needs an account ID, as with Sony's own app. A cable to the PC or the PS5 makes the biggest difference if the picture stutters.
 
 ## Good to know
 
@@ -77,9 +87,13 @@ Press `Ctrl+K` anywhere to find a game, payload, menu or folder.
 | It can't find your PS5 | Check that the PC and PS5 are on the same network, then type the IP yourself |
 | It finds the PS5, but sending fails | Start your ELF loader again. If yours uses another port, change it in **Settings**. |
 | Files, Games or Looks ask for the file server | Press **Start the file server**. If you use the one from etaHEN, set the file server port to `1337` in **Settings**. |
+| A package comes in pieces (`_0.pkg`, `_1.pkg`, …) | Put all of them in one folder and keep their names. Press **Join .pkg pieces** in the Games tab and pick any of them. It shows what is missing, and installs or joins them. PS4 packages only. |
 | A `.pkg` install doesn't start | Allow the app in the Windows firewall for private networks. Your jailbreak also has to be able to install packages. |
 | Windows or your antivirus blocks the app | It's new and not signed. You can compare its fingerprint with the one on the release page, or build it yourself. |
 | The XyraL Helper says another PC started it | Press **Take over** on Home. Each helper only listens to the PC that sent it. |
+| Remote play is black | YouTube, other video apps and some games don't allow Remote Play, so the PS5 sends black while they are open. Press **Go to the home screen**. If that is black too, the payload Hush may be running. |
+| Remote play says another device is connected | Only one can play at a time. After a session the PS5 needs up to a minute before it takes the next one. The app counts down. |
+| Remote play can't link | Turn on **Settings > System > Remote Play > Enable Remote Play** on the PS5, then type the code yourself. |
 | A mod menu doesn't load | Open **Logs** and pick the menu. It says what went wrong. |
 
 Still stuck? [Open an issue](https://github.com/XyraL/XS-Toolbox/issues) with your firmware, what you pressed and what you saw.
@@ -99,11 +113,12 @@ npm install --no-save playwright
 node test/engine.test.mjs out/XyraL-Toolbox.exe test-run
 ```
 
-The XyraL Helper, our own payload for the PS5, has its own build and tests in [helper](helper).
+The XyraL Helper, our own payload for the PS5, has its own build and tests in [helper](helper). Remote play is a program of its own, written in Rust, in [play](play).
 
 ## Credits
 
 - **[ps5-payload-dev](https://github.com/ps5-payload-dev)** for the file server, system log, shell and ELF loader the app works with
+- **[chiaki-ng](https://github.com/chiaki-ng/chiaki-ng)** and **[PS5Upload](https://github.com/phantomptr/ps5upload)**, which remote play is made from
 - **[lazyboy6791](https://github.com/lazyboy6791)** for Home Screen Manager
 - **[itsPLK](https://github.com/itsPLK)** for the autoloaders and Payload Manager, which start the payloads after a jailbreak
 - **[lucaszhongsj](https://github.com/lucaszhongsj/ps5-payloads-atlas)** for the list of payload versions
@@ -112,6 +127,6 @@ The XyraL Helper, our own payload for the PS5, has its own build and tests in [h
 
 ## License
 
-[MIT](LICENSE). The payload in [helper](helper) is a separate program under [GPL-3.0-or-later](helper/LICENSE). Fonts, libraries and pictures have their own terms, see [NOTICE.md](NOTICE.md).
+[MIT](LICENSE). The payload in [helper](helper) is a separate program under [GPL-3.0-or-later](helper/LICENSE), and remote play in [play](play) is one under [AGPL-3.0](play/LICENSE). Fonts, libraries and pictures have their own terms, see [NOTICE.md](NOTICE.md).
 
 For consoles you own. Not affiliated with Sony, Rockstar Games, Take-Two or Activision.

@@ -49,14 +49,24 @@ export async function refresh(force) {
   const bad = r.find(x => x.status === 'rejected'); if (bad) throw bad.reason;
 }
 
+/** Some menus were tested with more than one copy of a game ("also"). The menu then speaks about the copy that is running,
+    or else the one that is installed, or else the first. */
+export const setups = m => m.also ? [m.first ??= { titleId: m.titleId, firmware: m.firmware, gameVersion: m.gameVersion }, ...m.also] : [m];
+export function settle() {
+  for (const m of S.menus) if (m.also) { const l = setups(m), v = l.find(x => x.titleId === S.status?.titleId) ?? l.find(x => S.games.has(x.titleId)) ?? l[0]; m.titleId = v.titleId; m.firmware = v.firmware; m.gameVersion = v.gameVersion; }
+}
+const or = (l, k) => [...new Set(l.map(x => x[k]))].join(' or ');
+
 /** Does this menu fit this PS5? Each line is yes, no, or not known.
     "when" says when a menu is sent: with the game closed, with it open, or at the game's main menu. */
 export function fit(m) {
+  settle();
   const fw = firmware(), s = S.status, g = S.games.get(m.titleId), running = s?.titleId === m.titleId, shut = m.when === 'closed', atMenu = m.when === 'menu';
+  const l = g || running ? [{ titleId: m.titleId, firmware: m.firmware, gameVersion: m.gameVersion }] : setups(m), fws = or(l, 'firmware'), ids = or(l, 'titleId'), vs = or(l, 'gameVersion');
   return [
-    { ok: fw == null ? null : fw === m.firmware, yes: `Firmware ${m.firmware}`, no: `Your firmware is ${fw}. The menu was tested on ${m.firmware} only.`, un: `Tested on firmware ${m.firmware}. Yours is not known yet.` },
-    { ok: S.games.size === 0 && !g ? null : !!g, yes: `${m.titleId} is installed`, no: `${m.titleId} is not among your installed games. Another region's copy has another ID.`, un: `Made for ${m.titleId}. Connect the file server to check yours.` },
-    { ok: !g?.version ? null : g.version === m.gameVersion, yes: `Game version ${m.gameVersion}`, no: `Your game is version ${g?.version}. The menu is made for ${m.gameVersion}.`, un: `Made for game version ${m.gameVersion}.` },
+    { ok: fw == null ? null : l.some(x => x.firmware === fw), yes: `Firmware ${fw}`, no: `Your firmware is ${fw}. The menu was tested on ${fws} only.`, un: `Tested on firmware ${fws}. Yours is not known yet.` },
+    { ok: S.games.size === 0 && !g ? null : !!g, yes: `${m.titleId} is installed`, no: `${ids} is not among your installed games. Another region's copy has another ID.`, un: `Made for ${ids}. Connect the file server to check yours.` },
+    { ok: !g?.version ? null : g.version === m.gameVersion, yes: `Game version ${m.gameVersion}`, no: `Your game is version ${g?.version}. The menu is made for ${m.gameVersion}.`, un: `Made for game version ${vs}.` },
     { ok: !s?.detail ? null : shut ? !running : running, live: true, yes: shut ? 'The game is closed, as it should be' : atMenu ? 'The game is running. Send at its main menu, not in a match.' : 'The game is running', no: shut ? 'Close the game first, then send the menu.' : atMenu ? 'Open the game and wait at its main menu, then send the menu.' : 'Open the game first, then send the menu.', un: shut ? 'The game has to be closed when you send.' : atMenu ? 'The game has to be at its main menu when you send.' : 'The game has to be open when you send.' }];
 }
 
@@ -64,6 +74,7 @@ export function fit(m) {
 export const arm = slug => { S.armed = slug; tell('armed'); };
 let sending = false;
 export function menuTick() {
+  settle();
   const m = S.menus.find(m => m.slug === S.armed); if (!m || sending || S.status?.titleId !== m.titleId) return;
   sending = true; toast(`${m.short} has started. The menu goes over in 10 seconds.`);
   setTimeout(() => { sending = false; if (S.armed !== m.slug) return; arm(null); if (S.status?.titleId !== m.titleId) return toast(`${m.short} was closed again, so nothing was sent.`, 'bad'); run(async () => send(await menuReady(m))); }, 10000);
@@ -72,6 +83,7 @@ export function menuTick() {
 /** The menu that the app is about right now: the one that was picked, unless another game with a menu is running. */
 let ran;
 export function current() {
+  settle();
   const t = S.status?.titleId;
   if (t && t !== ran && S.menus.some(m => m.titleId === t) && S.menus.find(m => m.slug === S.menu)?.titleId !== t) S.menu = S.menus.find(m => m.titleId === t).slug;
   ran = t; return S.menus.find(m => m.slug === (S.menu ?? S.settings.menu)) ?? S.menus[0];

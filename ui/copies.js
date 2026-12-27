@@ -1,7 +1,7 @@
 // The copy queue: a bar at the bottom while something is copied, and the whole list behind it.
-import { fill, S, call, on, tell, h, btn, ibtn, icon, toast, confirm, size, when, run, set } from './core.js';
+import { fill, S, call, on, tell, h, btn, ibtn, icon, toast, confirm, dialog, size, when, run, set } from './core.js';
 
-let all = [], live = new Map(), open = false;
+let all = [], live = new Map(), open = false, after = '', was = false;
 const box = document.getElementById('copies'), bar = document.getElementById('copybar');
 const act = (id, what) => call('copyDo', { id, do: what }), every = what => call('copyDo', { do: what });
 const busy = j => j.state !== 'done', secs = ms => Math.max(0, Math.ceil(ms / 1000));
@@ -59,11 +59,20 @@ function draw() {
       all.some(j => ['running', 'waiting', 'lost'].includes(j.state)) && btn('Pause all', () => every('pause'), { icon: 'pause' }), all.some(j => j.state === 'paused') && btn('Continue all', () => every('resume'), { icon: 'play' }),
       all.some(j => j.state === 'done') && btn('Clear finished', () => every('clear')), ibtn('x', 'Close the list', () => showCopies(false))),
     all.length ? h('div.cl', all.map(row)) : h('p.note', 'Nothing here yet. Files you copy to or from the PS5 show up in this list.'),
+    moves() && h('label.after', h('span', 'When everything is copied, the PS5 does this'), h('select', { onchange: e => { after = e.target.value; } }, Object.entries(AFTER).filter(([k]) => k !== 'off' || S.status?.helper && !S.status.helper.other).map(([k, t]) => h('option', { value: k, selected: k === after }, t)))),
     h('label.flag', h('input', { type: 'checkbox', checked: S.settings.check ?? false, onchange: e => run(() => set({ check: e.target.checked })) }), h('span', h('b', 'Compare every byte'), h('small', 'Reads each new copy back and compares it. This takes about twice as long. Sizes are always checked.'))));
   tick(); if (had && lab) document.querySelector(`[data-copy="${had}"] [aria-label="${lab}"]`)?.focus();
 }
 
-on('copies', l => { all = l; for (const id of live.keys()) if (all.find(j => j.id === id)?.state !== 'running') live.delete(id); draw(); tell('copycount', all.filter(busy).length); });
+// What the PS5 does once everything has arrived. It is asked for each time, and never remembered.
+const AFTER = { '': 'Nothing', rest: 'Rest mode', off: 'Turn off' }, moves = () => all.some(j => ['running', 'waiting', 'lost'].includes(j.state));
+async function finish() {
+  const what = after; after = ''; draw(); const bad = all.filter(j => ['failed', 'paused'].includes(j.state)).length; if (bad) return toast(`${bad} ${bad === 1 ? 'copy' : 'copies'} did not finish, so the PS5 stays on.`, 'bad');
+  let left = 30, stop = false; const say = h('p', ''), tell1 = () => { say.textContent = `The PS5 ${what === 'rest' ? 'goes to rest mode' : 'turns off'} in ${left} s. A game that is running is closed without saving.`; }; tell1();
+  const ask = dialog('Everything is copied', say, [['Keep it on', false], ['Do it now', true, 'main']]).then(v => { stop = true; return v; }); const t = setInterval(() => { left--; tell1(); if (left <= 0) document.querySelector('dialog[open] .dfoot .main')?.click(); }, 1000);
+  const v = await ask; clearInterval(t); if (!v) return; if (moves()) return toast('Something new is being copied, so the PS5 stays on.'); if (what === 'rest') await call('rest'); else await call('power', { do: 'off' }); toast(what === 'rest' ? 'The PS5 is going to rest mode.' : 'The PS5 is turning off.');
+}
+on('copies', l => { all = l; const now = moves(); if (was && !now && after) run(finish); was = now; for (const id of live.keys()) if (all.find(j => j.id === id)?.state !== 'running') live.delete(id); draw(); tell('copycount', all.filter(busy).length); });
 on('copy', p => { live.set(p.id, { ...p, t: performance.now() }); const j = all.find(j => j.id === p.id); if (j) Object.assign(j, { done: p.done, total: p.total, files: p.files }); tick(); });
 on('copydone', j => { if (!open) toast(`${j.name} ${/ more$/.test(j.name) ? 'are' : 'is'} copied${j.up ? ' to the PS5' : ''}.`, 'ok', j.up ? null : ['Show it', () => call('showFile', { path: j.local })]); tell('copied', j); });
 setInterval(() => { if (!document.hidden && all.some(j => ['running', 'lost'].includes(j.state))) tick(); }, 1000);

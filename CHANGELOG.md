@@ -1,5 +1,47 @@
 # Changelog
 
+## v1.1.0
+
+### Remote play, built in
+
+- **Play your PS5 on your PC**, inside the app. Nothing else to install
+- Link once: with the new XyraL Helper the app does it for you, or you type the code from the PS5's settings
+- Controller, keyboard, on-screen buttons and the mouse as the touchpad, with rumble
+- Whole screen, a small window in the corner, pictures, recordings, and a choice of quality up to 1080p
+- Wakes the PS5 from rest mode, also from Home
+- Says so when the PS5 sends black because an app like YouTube does not allow Remote Play, with a button to the home screen
+- For your own network. It is based on [chiaki-ng](https://github.com/chiaki-ng/chiaki-ng) and [PS5Upload](https://github.com/phantomptr/ps5upload), thank you
+
+### A better layout
+
+- The tabs are at the side, in groups. Settings can put them back along the top
+- **Tools** shows a card for each tool, and each one has its own page
+
+### New tools
+
+- **Live folder:** pick a folder you work in. Each time you save, what changed is on the PS5. It can also send your payload again after each build
+- **Crash catcher:** keeps the last lines of the PS5's log when something crashes, with the time, the game and what you sent before. Serial numbers are taken out
+- **Console health:** the temperatures as a chart, and how long you played each game. Both are only counted while the app is open
+- **What takes the room:** every game, folder and file on the PS5 and its drives, the biggest first
+- **Move the Toolbox:** take your settings and setups to another PC
+- When all copies are done, the PS5 can go to rest mode or turn off
+
+### Packages
+
+- **Join `.pkg` pieces:** big PS4 packages often come as `NAME_0.pkg`, `NAME_1.pkg` and so on. The app joins them into one file and never changes the pieces
+- **Install straight from the pieces**, without joining them first and without extra room on your PC
+- The app shows which pieces are missing or not completely downloaded, before anything goes to the PS5
+- **Package check:** before an install you see the game, its version and its picture, and a warning when a package is for another copy of your game, is not newer, or stops one of our menus from loading
+
+### Also new
+
+- **Delete screenshots and clips** from the PS5, one or many, with a copy on your PC first if you want. They also leave the PS5's gallery. This needs the new XyraL Helper 0.4, which the app starts for you
+- **kstuff-ng 14.xx (ElKerninoStuff)** is in the list, and a `kstuff.elf` on firmware 14 is no longer called kstuff-lite
+- Enter no longer confirms something that can't be undone
+- Rows in Files stay where they are when you pick one
+- The GTA 6 menu knows both setups it was tested with: `PPSA01547` 01.003.001 on 14.40, and `PPSA38500` 01.002.001 on 14.42
+- Play time, save copies and the crash catcher go on while the window is minimized
+
 ## v1.0.1
 
 - The Black Ops III Zombies menu downloads and sends on the first try. In v1.0.0 you had to press "Check for updates" first

@@ -1,6 +1,6 @@
 import { fill, S, call, on, h, btn, icon, confirm, tell, dialog, toast, day } from './core.js';
 import { send, have, stale, download } from './console.js';
-import { menuItem, menuReady, fit, arm, current, choose } from './data.js';
+import { menuItem, menuReady, fit, arm, current, choose, setups } from './data.js';
 
 /** Sends a menu, and stops first when something does not fit. */
 export async function trySend(m) {
@@ -12,9 +12,9 @@ export async function trySend(m) {
 /** The version of an installed game, without reading the whole list. */
 async function peek(m) {
   if (!S.status?.ftp || S.games.has(m.titleId)) return;
-  try {
-    const j = JSON.parse(await call('readText', { path: `/user/appmeta/${m.titleId}/param.json` }));
-    S.games.set(m.titleId, { id: m.titleId, title: m.name, version: j.contentVersion, partial: true }); tell('fit');
+  for (const { titleId: id } of setups(m)) try {
+    const j = JSON.parse(await call('readText', { path: `/user/appmeta/${id}/param.json` }));
+    S.games.set(id, { id, title: m.name, version: j.contentVersion, partial: true }); return tell('fit');
   } catch { }
 }
 

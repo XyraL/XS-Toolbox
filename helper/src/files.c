@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/time.h>
@@ -292,6 +293,25 @@ int f_delete(conn *c, const char *path) {
   if (!real(r, p) && !lstat(r, &st) && S_ISDIR(st.st_mode) && each(c, p, cut_of(p), 0, sum_one, &s)) return -1;
   c->of = s.files + s.other;
   return remove_tree(c, path);
+}
+
+/* A screenshot or clip. The PS5 deletes it by itself, so that its gallery knows. Nothing outside of its two folders gets there. */
+int f_forget(conn *c, const char *path, uint32_t *code) {
+  static const char *homes[] = {"/user/av_contents/photo/", "/user/av_contents/video/"}, *ends[2][5] = {{".jxr", ".jpg", ".jpeg", ".png", NULL}, {".mp4", ".webm", NULL}};
+  int fits = 0;
+  size_t n = strlen(path);
+  for (int k = 0; k < 2; k++)
+    for (int i = 0; !strncmp(path, homes[k], strlen(homes[k])) && ends[k][i]; i++)
+      fits |= n > strlen(homes[k]) + strlen(ends[k][i]) && !strcasecmp(path + n - strlen(ends[k][i]), ends[k][i]);
+  if (!fits) return fail(c, "That is not a screenshot or clip.");
+  char r[MAXPATH * 2];
+  struct stat st;
+  if (real(r, path)) return fail(c, "That path is too long.");
+  if (lstat(r, &st)) return failno(c, "delete", path);
+  if (!S_ISREG(st.st_mode)) return fail(c, "That is not a screenshot or clip.");
+  if (sys_forget(c, path, code)) return -1;
+  if (!*code && !lstat(r, &st)) return fail(c, "The PS5 said it deleted %s, but it is still there.", path);
+  return 0;
 }
 
 int f_hash(conn *c, const char *path, uint8_t out[32]) {

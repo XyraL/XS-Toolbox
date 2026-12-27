@@ -4,9 +4,11 @@ PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
 COMMON := src/main.c src/files.c src/unzip.c src/inflate.c src/sha256.c src/fan.c
 WARN := -std=gnu11 -Wall -Wextra -Wshadow -Werror
 OUT ?= .
+# Tied in, as PS5Upload and linkdev do: some PS5s do not let a payload open these two later on.
+LIBS := -Wl,--no-as-needed -lSceUserService -lSceRegMgr -lkernel_sys
 
 xyral-helper.elf: $(COMMON) src/sys_ps5.c src/helper.h
-	$(PS5_PAYLOAD_SDK)/bin/prospero-clang $(WARN) -O2 -lkernel_sys -o $(OUT)/$@ $(COMMON) src/sys_ps5.c
+	$(PS5_PAYLOAD_SDK)/bin/prospero-clang $(WARN) -O2 -o $(OUT)/$@ $(COMMON) src/sys_ps5.c $(LIBS)
 	$(PS5_PAYLOAD_SDK)/bin/prospero-strip $(OUT)/$@
 
 pc: $(COMMON) src/sys_pc.c src/helper.h

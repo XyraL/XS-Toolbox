@@ -108,6 +108,24 @@ static int info(conn *c) {
   return reply(c, OK, b, (uint64_t)n) ? -2 : 1;
 }
 
+/* What remote play needs to link a PC: the user's account ID, and a PIN that the PS5 makes itself. */
+static int remote(conn *c, int what) {
+  static pthread_mutex_t one = PTHREAD_MUTEX_INITIALIZER;
+  static const char hex[] = "0123456789abcdef";
+  remote_state s = {.allowed = -1};
+  char id[17] = "", name[64], b[300];
+  pthread_mutex_lock(&one);
+  int r = sys_remote(c, what, &s);
+  pthread_mutex_unlock(&one);
+  if (r) return -1;
+  size_t k = 0;
+  for (const char *p = s.name; *p && k < sizeof name - 1; p++) if ((uint8_t)*p >= 32 && *p != '"' && *p != '\\') name[k++] = *p;
+  name[k] = 0;
+  for (int i = 0; i < 8; i++) id[i * 2] = hex[s.id[i] >> 4], id[i * 2 + 1] = hex[s.id[i] & 15];
+  int n = snprintf(b, sizeof b, "{\"user\":%d,\"name\":\"%s\",\"id\":\"%s\",\"on\":%d,\"allowed\":%d,\"pin\":%u}", s.user, name, strspn(id, "0") == 16 ? "" : id, s.on, s.allowed, s.pin);
+  return reply(c, OK, b, (uint64_t)n) ? -2 : 1;
+}
+
 /* Takes a text with its length in front out of the request. */
 static int text(conn *c, const uint8_t **p, const uint8_t *end, char out[MAXPATH]) {
   uint32_t n;
@@ -163,6 +181,12 @@ static int serve(conn *c, uint32_t op, uint64_t len) {
     if (text(c, &p, end, x) || sys_install(c, x, &code)) return -1;
     return reply(c, OK, &code, 4) ? -2 : 1;
   }
+  case FORGET: {
+    uint32_t code = 0;
+    if (text(c, &p, end, x) || clean(c, x) || f_forget(c, x, &code)) return -1;
+    return reply(c, OK, &code, 4) ? -2 : 1;
+  }
+  case REMOTE: return len == 1 && b[0] <= REMOTE_DONE ? remote(c, b[0]) : fail(c, "That request is not complete.");
   case QUIT: atomic_store(&quitting, 1); return 0;
   }
   return fail(c, "This helper does not know that. Send the newest one.");

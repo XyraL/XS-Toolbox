@@ -22,8 +22,8 @@ namespace XyraL.Toolbox.Engine
     /// </summary>
     public class Helper : IDisposable
     {
-        public const string Version = "0.1"; public const int DefaultPort = 9855;
-        public const uint INFO = 1, PUT = 2, GET = 3, WALK = 4, COPY = 5, MOVE = 6, HASH = 7, UNZIP = 8, DEL = 9, MKDIR = 10, POWER = 11, FAN = 12, INSTALL = 13, QUIT = 14;
+        public const string Version = "0.4"; public const int DefaultPort = 9855;
+        public const uint INFO = 1, PUT = 2, GET = 3, WALK = 4, COPY = 5, MOVE = 6, HASH = 7, UNZIP = 8, DEL = 9, MKDIR = 10, POWER = 11, FAN = 12, INSTALL = 13, QUIT = 14, FORGET = 15, REMOTE = 16;
         const uint Magic = 0x31485958, OK = 100, ERR = 101, PROGRESS = 102, DATA = 103;
         readonly TcpClient _c; readonly NetworkStream _s; readonly byte[] _b = new byte[1 << 18]; int _at, _end; volatile bool _gone; CancellationTokenRegistration _reg; CancellationToken _ct;
         /// <summary>The address of this PC, as the PS5 sees it.</summary>

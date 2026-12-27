@@ -14,4 +14,6 @@ The MIT licence does not cover the game pictures and logos in `ui/img`. Grand Th
 
 `helper/` is a program of its own, the payload that the app sends to the PS5. It is under GPL-3.0-or-later, see [helper/LICENSE](helper/LICENSE), because it is linked with the start-up code of the [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk). The app carries the built file and talks to it over the network. Its full source is in that folder.
 
+`play/` is a program of its own too: remote play. It is under AGPL-3.0 only, see [play/LICENSE](play/LICENSE), because it is made from [chiaki-ng](https://github.com/chiaki-ng/chiaki-ng) (AGPL-3.0), by way of [PS5Upload](https://github.com/phantomptr/ps5upload) (GPL-3.0). Parts come from [ps5-wake](https://github.com/iharosi/ps5-wake) (GPL-3.0) and [playactor](https://github.com/dhleong/playactor) (ISC, see [licenses/playactor-ISC.txt](licenses/playactor-ISC.txt)). Its Rust libraries and their licences are in [licenses/xyral-play-libraries.txt](licenses/xyral-play-libraries.txt). The app carries the built file, starts it by itself and talks to it over its input and output. Its full source is in that folder.
+
 The payloads in the list are not part of this project. The app downloads each one from its own maker, and each has its own licence.

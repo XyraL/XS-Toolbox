@@ -21,6 +21,15 @@ try {
   await press('Send the BO3 Zombies menu'); yes('first press sends', await sent('XS-BO3-Zombies-PS5', 1)); await press('Send the BO3 Zombies menu'); yes('second one too', await sent('XS-BO3-Zombies-PS5', 2));
   t = await page(1); yes('all four right', await p.locator('.checks li.yes').count() === 4 && t.includes('Send at its main menu, not in a match.'));
   await a.ctl({ title: null }); await check(); await page(0); t = await home(); yes('GTA 6 as before', t.includes('The menu can follow by itself.') && t.includes('Send when the game starts')); await page(2); t = await home(); yes('BO2 as before', t.includes('Send it while the game is closed, then start the game.') && t.includes('Send the menu')); await a.ctl({ title: ['PPSA34502', 'Call of Duty: Black Ops II'] }); await check(); t = await home(); yes('BO2 running as before', t.includes('Close it before you send this menu.'));
+  // GTA 6 was tested with two copies of the game.
+  const two = await p.evaluate(async () => {
+    const { S } = await import('./core.js'), d = await import('./data.js'), m = S.menus.find(m => m.slug === 'xs-gta6-ps5'), was = [S.status, S.games], out = {};
+    const look = (fw, games, titleId = null) => { S.status = { ...was[0], online: true, detail: true, firmware: fw, titleId }; S.games = new Map(games.map(([id, version]) => [id, { id, version, title: 'Grand Theft Auto VI' }])); const f = d.fit(m); return [f.map(x => x.ok), f.map(x => x.ok == null ? x.un : x.ok ? x.yes : x.no).join(' | '), m.titleId]; };
+    out.mine = look('14.40', [['PPSA01547', '01.003.001']]); out.other = look('14.42', [['PPSA38500', '01.002.001']]); out.wrong = look('14.40', [['PPSA38500', '01.002.001']]); out.both = look('14.42', [['PPSA01547', '01.003.001'], ['PPSA38500', '01.002.001']], 'PPSA38500'); out.open = look('14.42', []); out.none = look('14.42', [['PPSA00001', '01.000.000']]);
+    [S.status, S.games] = was; d.settle(); out.back = m.titleId; return out;
+  });
+  const t3 = o => o[0].slice(0, 3).join(); yes('first copy: ' + two.mine[1], t3(two.mine) === 'true,true,true' && two.mine[2] === 'PPSA01547'); yes('second copy: ' + two.other[1], t3(two.other) === 'true,true,true' && two.other[2] === 'PPSA38500'); yes('its firmware counts: ' + two.wrong[1], t3(two.wrong) === 'false,true,true' && two.wrong[1].includes('tested on 14.42 only'));
+  yes('the running one counts: ' + two.both[1], two.both[0].join() === 'true,true,true,true' && two.both[2] === 'PPSA38500'); yes('not known yet: ' + two.open[1], t3(two.open) === 'true,,' && two.open[1].includes('PPSA01547 or PPSA38500')); yes('neither: ' + two.none[1], two.none[0][1] === false && two.none[1].includes('PPSA01547 or PPSA38500')); yes('back to the first', two.back === 'PPSA01547');
   yes('no errors: ' + a.errs.join(' | '), a.errs.length === 0);
 } finally { await a.stop(); } await sleep(700);
 

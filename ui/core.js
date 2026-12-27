@@ -13,7 +13,7 @@ export function call(cmd, args = {}, files) {
 export const on = (ev, f) => (hears[ev] ??= new Set()).add(f) && (() => hears[ev].delete(f));
 export const tell = (ev, d) => hears[ev]?.forEach(f => f(d));
 host?.addEventListener('message', e => {
-  const m = e.data;
+  const m = e.data; if (typeof m === 'string') return tell('media', m); // pictures and sound of remote play
   if (m.ev) return tell(m.ev, m.data);
   const w = waiting.get(m.id); waiting.delete(m.id);
   if (!w) return;
@@ -43,6 +43,8 @@ export function h(tag, p, ...kids) {
 }
 
 const I = {
+  temp: 'M10 13.500V5a2 2 0 0 1 4 0v8.500a4.500 4.500 0 1 1-4 0zM12 9v8', layers: 'm12 4 9 5-9 5-9-5zM3 14l9 5 9-5', bubble: 'M4 5h16v11h-8l-5 4v-4H4z', live: 'M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14', shield: 'M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM12 8v5M12 16h.01',
+  sound: 'M4 9h4l5-4v14l-5-4H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', rec: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', small: 'M3 5h18v14H3zM12 12h7v5h-7z',
   console: 'M4 5h16v11H4zM8 20h8M12 16v4',
   home: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', menus: 'M7 8h10a5 5 0 0 1 4.6 7l-1 2.5a2 2 0 0 1-3.4.6L15 15H9l-2.200 3.100a2 2 0 0 1-3.400-.6l-1-2.500A5 5 0 0 1 7 8zM7 10.500v3M5.500 12h3M16.500 11h.01M18.500 13h.01',
   payloads: 'M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10', send: 'M4 12 20 4l-5 16-4-6zM11 14l9-10', files: 'M3 6h6l2 2h10v11H3z', games: 'M5 4h14v16H5zM9 4v6l2-1.500L13 10V4',
@@ -83,7 +85,7 @@ export function dialog(title, body, buttons = [['Close']], o = {}) {
     d.done = v => { d.close(); ok(v); };
     d.addEventListener('cancel', () => ok(null)); d.addEventListener('close', () => d.remove());
     d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); d.querySelector('.dfoot .main')?.click(); } });
-    document.body.append(d); d.showModal(); (d.querySelector('[autofocus]') ?? d.querySelector('.dfoot .btn:last-child'))?.focus();
+    document.body.append(d); d.showModal(); (d.querySelector('[autofocus]') ?? d.querySelector(d.querySelector('.dfoot .danger') ? '.dfoot .btn' : '.dfoot .btn:last-child'))?.focus(); // Enter never confirms something that can't be undone
     if (o.ready) o.ready(d);
   });
 }

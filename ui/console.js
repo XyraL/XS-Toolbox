@@ -21,7 +21,8 @@ export async function check() {
   } catch (e) { if (my === seq) S.status = { ip, online: false }; } finally { if (my === seq) ticking = false; }
   tell('status');
 }
-setInterval(() => { if (!ticking && S.settings.ip && !document.hidden) check(); }, 7000);
+// Out of sight it asks less often, but play time, saves and crashes are still noticed.
+let asked = 0; setInterval(() => { if (ticking || !S.settings.ip || document.hidden && Date.now() - asked < 28000) return; asked = Date.now(); check(); }, 7000);
 
 export function use(c) {
   const l = S.settings.consoles ??= []; const o = l.find(x => x.ip === c.ip);

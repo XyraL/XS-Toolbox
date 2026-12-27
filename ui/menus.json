@@ -10,6 +10,14 @@
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
+  "also": [
+   {
+    "titleId": "PPSA38500",
+    "firmware": "14.42",
+    "gameVersion": "01.002.001",
+    "by": "zodyking"
+   }
+  ],
   "warning": "Story mode and offline only, on your own console. Back up your story save first: some options, such as cash and stats, change things the game saves.",
   "steps": [
    "Back up your story save in the Games tab.",

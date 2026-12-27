@@ -6,11 +6,11 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-#define VERSION "0.1"
+#define VERSION "0.4"
 #define PORT 9855
 #define MAXPATH 1024
 
-enum { INFO = 1, PUT, GET, WALK, COPY, MOVE, HASH, UNZIP, DEL, MKDIR, POWER, FAN, INSTALL, QUIT, OK = 100, ERR, PROGRESS, DATA };
+enum { INFO = 1, PUT, GET, WALK, COPY, MOVE, HASH, UNZIP, DEL, MKDIR, POWER, FAN, INSTALL, QUIT, FORGET, REMOTE, OK = 100, ERR, PROGRESS, DATA };
 
 /* One connection. The reason of a failure is kept in why, in words for the user. */
 typedef struct {
@@ -42,6 +42,7 @@ int f_copy(conn *c, const char *from, const char *to, int move);
 int f_hash(conn *c, const char *path, uint8_t out[32]);
 int f_delete(conn *c, const char *path);
 int f_mkdirs(conn *c, const char *path);
+int f_forget(conn *c, const char *path, uint32_t *code);
 int real(char out[MAXPATH * 2], const char *path);
 int room(conn *c, const char *dir, uint64_t need);
 int remove_tree(conn *c, const char *path);
@@ -72,3 +73,9 @@ void sys_stats(int *cpu, int *soc, int *duty);
 int sys_fan(int set, uint8_t b[32]);
 int sys_power(conn *c, int how); /* 1 rest, 2 restart, 3 off */
 int sys_install(conn *c, const char *url, uint32_t *code);
+int sys_forget(conn *c, const char *path, uint32_t *code);
+
+/* Remote play. on: the setting of the PS5. allowed: the one of this user, -1 when this PS5 has no such setting. */
+typedef struct { int user, on, allowed; char name[64]; uint8_t id[8]; uint32_t pin; } remote_state;
+enum { REMOTE_LOOK, REMOTE_ON, REMOTE_PIN, REMOTE_DONE }; /* only REMOTE_ON changes a setting */
+int sys_remote(conn *c, int what, remote_state *s);

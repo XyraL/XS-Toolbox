@@ -1,4 +1,4 @@
-import { fill, S, call, on, tell, h, icon, run, toast, set } from './core.js';
+import { fill, S, call, on, tell, h, icon, run, toast, set, dialog } from './core.js';
 import { check, pickConsole, firmware, name, send, stale } from './console.js';
 import { allItems, refresh, menuTick, current } from './data.js';
 import home, { hero } from './home.js';
@@ -10,7 +10,8 @@ import games from './games.js';
 import captures from './captures.js';
 import { openPalette, setTabs } from './palette.js';
 import { installFiles } from './play.js';
-import './auto.js';
+import { showRemote } from './remote.js';
+import { arm } from './auto.js';
 import looks, { takePicture } from './looks.js';
 import logs from './logs.js';
 import tools from './tools.js';
@@ -18,21 +19,22 @@ import { updates } from './boot.js';
 import settings from './settings.js';
 import { start as startCopies } from './copies.js';
 
-const TABS = [home, menus, payloads, sendTab, files, games, captures, looks, logs, tools, settings];
+const NAV = [['', [home]], ['Play', [games, captures]], ['Mods', [menus, payloads, sendTab]], ['Your PS5', [files, looks, logs, tools]], ['', [settings]]], TABS = NAV.flatMap(([, l]) => l);
 const main = document.getElementById('main'), bar = document.getElementById('tabs'); let now, leave;
 
-export function go(id, arg) {
+export function go(id, arg, more) {
   const t = TABS.find(t => t.id === id) ?? home;
   leave?.(); leave = null; now = t; document.body.dataset.tab = t.id;
-  bar.querySelectorAll('button').forEach(b => { const me = b.dataset.id === t.id; b.setAttribute('aria-selected', me); b.tabIndex = me ? 0 : -1; });
+  bar.querySelectorAll('[role=tab]').forEach(b => { const me = b.dataset.id === t.id; b.setAttribute('aria-selected', me); b.tabIndex = me ? 0 : -1; });
   const page = h('div.page', { class: 'p-' + t.id }); fill(main, page); main.scrollTop = 0;
-  leave = t.view(page, arg); drawArt();
+  leave = t.view(page, arg, more); drawArt();
 }
-on('go', ([id, arg]) => go(id, arg)); on('hint', t => toast(t, 'bad')); setTabs(TABS); document.getElementById('find').onclick = openPalette;
+on('go', a => go(...a)); on('hint', t => toast(t, 'bad')); setTabs(TABS); document.getElementById('find').onclick = openPalette;
 
-bar.append(...TABS.map(t => h('button', { type: 'button', role: 'tab', 'data-id': t.id, onclick: () => go(t.id) }, icon(t.id), h('span', t.label), h('em.count'))));
+const tab = t => h('button', { type: 'button', role: 'tab', 'data-id': t.id, title: t.label, onclick: () => go(t.id) }, icon(t.id), h('span', t.label), h('em.count'));
+bar.append(...NAV.flatMap(([name, l], i) => [name && h('div.navh', { 'aria-hidden': 'true' }, name), i === 4 && h('div.navgap'), ...l.map(tab), name === 'Play' && h('button', { id: 'navplay',  type: 'button', title: 'Remote play', onclick: e => run(() => showRemote(), e) }, icon('play'), h('span', 'Remote play'))]).filter(Boolean));
 bar.addEventListener('keydown', e => {
-  const l = [...bar.children], i = l.indexOf(document.activeElement); const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: l.length - 1 }[e.key];
+  const l = [...bar.querySelectorAll('[role=tab]')], i = l.indexOf(document.activeElement); const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: l.length - 1 }[e.key];
   if (to == null || i < 0) return; e.preventDefault(); const b = l[(to + l.length) % l.length]; go(b.dataset.id); b.focus();
 });
 addEventListener('keydown', e => {
@@ -69,7 +71,7 @@ on('window', w => document.body.classList.toggle('max', w.max));
 on('output', o => { S.output.push({ ...o, at: Date.now() }); if (S.output.length > 400) S.output.shift(); tell('out'); });
 on('game', g => { S.games.set(g.id, g); tell('gamelist'); });
 
-export function applyLook() { document.body.dataset.look = S.settings.look ?? 'vice'; document.body.classList.toggle('still', S.settings.motion === false); }
+export function applyLook() { document.body.dataset.look = S.settings.look ?? 'vice'; document.body.dataset.nav = S.settings.nav ?? 'side'; document.body.classList.toggle('still', S.settings.motion === false); }
 on('look', applyLook);
 
 // Files can be dropped anywhere. What happens depends on the tab that is open.
@@ -96,5 +98,8 @@ applyLook();
 const j = async f => (await fetch(f)).json(); [S.catalog, S.menus] = await Promise.all([j('catalog.json'), j('menus.json')]);
 drawHead(); go('home');
 if (i.start) { go('send'); run(() => addFiles([i.start])); }
-run(startCopies); run(check); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
+// After an update, once: what is new. A first start has nothing to compare with.
+const NEWS = ['Remote play is built in. Nothing else to install', 'The tabs are at the side now, and Tools has a page for each tool. You can put the tabs back on top in Settings', 'Join .pkg pieces, and see what is in a package before you install it', 'Delete screenshots and clips from the PS5', 'Live folder: save a file here, and it is on the PS5', 'Crash catcher, temperatures, play time, and what takes the room', 'The PS5 can rest or turn off when all copies are done'];
+if (S.settings.seen !== S.version) { const old = S.settings.seen || S.settings.ip; run(() => set({ seen: S.version })); if (old) toast(`XyraL Toolbox is now on ${S.version}.`, 'ok', ['What’s new', () => dialog(`New in ${S.version}`, h('ul.news', NEWS.map(t => h('li', t))), [['Close', true, 'main']])]); }
+run(startCopies); run(check); if (S.settings.watches?.length) run(arm); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
 document.body.classList.add('awake');

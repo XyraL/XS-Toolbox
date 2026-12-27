@@ -62,3 +62,30 @@ int sys_install(conn *c, const char *url, uint32_t *code) {
   *code = (uint32_t)knob("install", 0);
   return 0;
 }
+/* forget: 0 works, 1 says yes and does nothing, anything else is the PS5's error */
+int sys_forget(conn *c, const char *path, uint32_t *code) {
+  (void)c;
+  char s[MAXPATH + 20], r[MAXPATH * 2];
+  int k = knob("forget", 0);
+  snprintf(s, sizeof s, "forget %s", path), note(s);
+  if (!k && !real(r, path)) k = remove(r) ? 5 : 0;
+  *code = k == 1 ? 0 : (uint32_t)k;
+  return 0;
+}
+/* remote: 0 on, 1 off, 2 on but not for this user, 3 an older system, 4 the PS5 has no code for us. account: 0 there, 1 a user without one, 2 nobody. */
+int sys_remote(conn *c, int what, remote_state *s) {
+  static const uint8_t id[8] = {1, 2, 3, 4, 5, 6, 7, 0x88};
+  int m = knob("remote", 0), a = knob("account", 0);
+  char t[30];
+  if (a < 2) s->user = 0x10000001, snprintf(s->name, sizeof s->name, "Pl\"ayer\\\n1");
+  if (!a) memcpy(s->id, id, 8);
+  s->on = m != 1, s->allowed = m == 3 || a ? -1 : m != 1 && m != 2;
+  if (what == REMOTE_LOOK) return 0;
+  snprintf(t, sizeof t, "remote %d", what), note(t);
+  if (what == REMOTE_DONE) return 0;
+  if (a) return fail(c, "The user on the PS5 has no account to link with.");
+  if (what == REMOTE_ON) return s->on = 1, s->allowed = m == 3 ? -1 : 1, 0;
+  if (!s->on || !s->allowed) return fail(c, "Remote Play is off on the PS5.");
+  if (m == 4) return fail(c, "This PS5 does not make a code for the helper. Open Link Device in its settings and type the code.");
+  return s->pin = 1234567, 0;
+}

@@ -18,6 +18,32 @@ namespace XyraL.Toolbox.Engine
         static readonly Regex Photo = new Regex(@"\.(jxr|jpe?g|png)$", RegexOptions.IgnoreCase), Clip = new Regex(@"\.(mp4|webm)$", RegexOptions.IgnoreCase);
         public const string Root = "/user/av_contents/";
         public static bool IsPicture(string p) => Photo.IsMatch(p);
+        /// <summary>The path of a screenshot or clip in the PS5's own capture folders. Anything else is refused, so nothing else can be deleted this way.</summary>
+        public static string Mine(string p)
+        {
+            p = PsPath.Clean(p);
+            if (!(p.StartsWith(Root + "photo/", StringComparison.Ordinal) && Photo.IsMatch(p)) && !(p.StartsWith(Root + "video/", StringComparison.Ordinal) && Clip.IsMatch(p))) throw new UserError("That is not a screenshot or clip.");
+            return p;
+        }
+
+        /// <summary>Copies one to this PC and only says so once every byte is there. A copy that is already there is kept, and another file with that name too.</summary>
+        public static async Task<string> Keep(Ftp f, string dir, string path, long size, Action<long> at, CancellationToken ct)
+        {
+            path = Mine(path); Directory.CreateDirectory(dir); var name = Files.SafeName(PsPath.Name(path)); var tmp = Path.Combine(dir, Guid.NewGuid().ToString("N").Substring(0, 8) + ".part");
+            try
+            {
+                using (var o = File.Create(tmp)) await f.Get(path, o, at, ct).ConfigureAwait(false);
+                if (new FileInfo(tmp).Length != size) throw new UserError($"{PsPath.Name(path)} did not arrive complete, so it was not deleted.");
+                var to = Path.Combine(dir, name); for (int k = 2; File.Exists(to); k++) { if (Same(to, tmp)) return to; to = Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(name)} ({k}){Path.GetExtension(name)}"); }
+                File.Move(tmp, to); return to;
+            }
+            finally { try { File.Delete(tmp); } catch (IOException) { } }
+        }
+        static bool Same(string a, string b)
+        {
+            if (new FileInfo(a).Length != new FileInfo(b).Length) return false;
+            using (var x = new BufferedStream(File.OpenRead(a), 1 << 20)) using (var y = new BufferedStream(File.OpenRead(b), 1 << 20)) { int p; while ((p = x.ReadByte()) == y.ReadByte()) if (p < 0) return true; return false; }
+        }
 
         public static async Task<List<Capture>> List(Ftp f, CancellationToken ct)
         {
