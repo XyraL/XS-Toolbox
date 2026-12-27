@@ -31,26 +31,33 @@ export function learn() {
   if (Object.keys(add).length) { Object.assign(S.known, add); call('known', { add }).catch(() => { }); }
 }
 
+const keyOf = (repo, pattern) => repo + '|' + (pattern ?? ''), lookUp = (repo, pattern, force) => call('release', { repo, pattern, force }).then(x => { if (x) S.rel[keyOf(repo, pattern)] = x; });
+/** A menu, ready to be sent. Its download is looked up here when nothing has asked for it yet. */
+export async function menuReady(m) { if (!S.lib[m.slug] && !menuItem(m).url) await lookUp(m.repo, null, false); return menuItem(m); }
+
 let last = 0; export const checkedAt = () => last;
 export async function refresh(force) {
-  const repos = [...S.menus.map(m => [m.repo, null]), ...S.catalog.filter(c => c.repo).map(c => [c.repo, c.pattern]), ...(S.settings.repos ?? []).map(r => [r.repo, r.pattern])];
+  // Each project is asked once. The online menu list can name new ones, so those are asked when it has arrived.
+  const asked = new Set(), ask = l => Promise.allSettled(l.map(([repo, pattern]) => { const k = keyOf(repo, pattern); if (asked.has(k)) return; asked.add(k); return lookUp(repo, pattern, force); })), ofMenus = () => S.menus.map(m => [m.repo, null]);
+  const repos = [...ofMenus(), ...S.catalog.filter(c => c.repo).map(c => [c.repo, c.pattern]), ...(S.settings.repos ?? []).map(r => [r.repo, r.pattern])];
   const r = await Promise.allSettled([
     call('catalog', { force }).then(l => { S.index = new Map(l.map(x => [x.id, x])); }),
     lookForApp(force),
-    call('menus').then(l => { if (Array.isArray(l) && l.length && l.every(m => m.slug && m.titleId && Array.isArray(m.steps))) S.menus = l; }),
-    ...repos.map(([repo, pattern]) => call('release', { repo, pattern, force }).then(x => { if (x) S.rel[repo + '|' + (pattern ?? '')] = x; }))]);
+    call('menus', { force }).then(l => { if (Array.isArray(l) && l.length && l.every(m => m.slug && m.titleId && Array.isArray(m.steps))) S.menus = l; return ask(ofMenus()); }),
+    ask(repos)]);
   last = Date.now(); learn(); tell('index');
   const bad = r.find(x => x.status === 'rejected'); if (bad) throw bad.reason;
 }
 
-/** Does this menu fit this PS5? Each line is yes, no, or not known. */
+/** Does this menu fit this PS5? Each line is yes, no, or not known.
+    "when" says when a menu is sent: with the game closed, with it open, or at the game's main menu. */
 export function fit(m) {
-  const fw = firmware(), s = S.status, g = S.games.get(m.titleId), running = s?.titleId === m.titleId, shut = m.when === 'closed';
+  const fw = firmware(), s = S.status, g = S.games.get(m.titleId), running = s?.titleId === m.titleId, shut = m.when === 'closed', atMenu = m.when === 'menu';
   return [
     { ok: fw == null ? null : fw === m.firmware, yes: `Firmware ${m.firmware}`, no: `Your firmware is ${fw}. The menu was tested on ${m.firmware} only.`, un: `Tested on firmware ${m.firmware}. Yours is not known yet.` },
     { ok: S.games.size === 0 && !g ? null : !!g, yes: `${m.titleId} is installed`, no: `${m.titleId} is not among your installed games. Another region's copy has another ID.`, un: `Made for ${m.titleId}. Connect the file server to check yours.` },
     { ok: !g?.version ? null : g.version === m.gameVersion, yes: `Game version ${m.gameVersion}`, no: `Your game is version ${g?.version}. The menu is made for ${m.gameVersion}.`, un: `Made for game version ${m.gameVersion}.` },
-    { ok: !s?.detail ? null : shut ? !running : running, live: true, yes: shut ? 'The game is closed, as it should be' : 'The game is running', no: shut ? 'Close the game first, then send the menu.' : 'Open the game first, then send the menu.', un: shut ? 'The game has to be closed when you send.' : 'The game has to be open when you send.' }];
+    { ok: !s?.detail ? null : shut ? !running : running, live: true, yes: shut ? 'The game is closed, as it should be' : atMenu ? 'The game is running. Send at its main menu, not in a match.' : 'The game is running', no: shut ? 'Close the game first, then send the menu.' : atMenu ? 'Open the game and wait at its main menu, then send the menu.' : 'Open the game first, then send the menu.', un: shut ? 'The game has to be closed when you send.' : atMenu ? 'The game has to be at its main menu when you send.' : 'The game has to be open when you send.' }];
 }
 
 // "Send when the game starts": one menu, one time, while the app is open.
@@ -59,7 +66,7 @@ let sending = false;
 export function menuTick() {
   const m = S.menus.find(m => m.slug === S.armed); if (!m || sending || S.status?.titleId !== m.titleId) return;
   sending = true; toast(`${m.short} has started. The menu goes over in 10 seconds.`);
-  setTimeout(() => { sending = false; if (S.armed !== m.slug) return; arm(null); if (S.status?.titleId !== m.titleId) return toast(`${m.short} was closed again, so nothing was sent.`, 'bad'); run(() => send(menuItem(m))); }, 10000);
+  setTimeout(() => { sending = false; if (S.armed !== m.slug) return; arm(null); if (S.status?.titleId !== m.titleId) return toast(`${m.short} was closed again, so nothing was sent.`, 'bad'); run(async () => send(await menuReady(m))); }, 10000);
 }
 
 /** The menu that the app is about right now: the one that was picked, unless another game with a menu is running. */

@@ -44,7 +44,7 @@ Payloads stay loaded until the PS5 restarts, so do step 4 again after each jailb
 | Tab | What it does |
 |---|---|
 | **Home** | Shows if your PS5 is on, which game is running, storage and temperatures, and what to do next. With the XyraL Helper also the fan, restart and power off |
-| **Mod menus** | The XyraLScripts menus for GTA 6 and Black Ops II. Checks your firmware and game version first, and can send the GTA 6 menu when the game starts. |
+| **Mod menus** | The XyraLScripts menus for GTA 6, Black Ops II and Black Ops III. Checks your firmware and game version first, and can send the GTA 6 menu when the game starts. |
 | **Payloads** | 39 picked payloads and the community list, from their makers' own pages. One click downloads, updates or sends them. **On your PS5** shows the ones that stay on the console, with versions, updates and what runs now. **Start-up** changes what starts by itself after the jailbreak. |
 | **Send** | Drop any `.elf` or `.bin` and send it. Setups send several in a row. |
 | **Files** | Browse and search the PS5, copy files both ways with pause and continue, look at pictures, edit text files, move, rename and delete. With the XyraL Helper also copy between drives and unpack `.zip` files |

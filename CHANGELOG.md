@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.1
+
+- The Black Ops III Zombies menu downloads and sends on the first try. In v1.0.0 you had to press "Check for updates" first
+- Home says when to send the Black Ops III menu: with the game open, at its main menu. It said to close the game
+- Menus also download when "Check for updates at start" is turned off
+- "Check for updates" reads the menu list again too
+
 ## v1.0.0
 
 The first full release. Everything here is new since the beta.

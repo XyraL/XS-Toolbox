@@ -73,7 +73,8 @@ namespace XyraL.Toolbox.Engine
         public async Task<JArray> Payloads(bool force, CancellationToken ct) =>
             (await Json("payloads", Index, TimeSpan.FromHours(3), force, ct).ConfigureAwait(false))?["payloads"] as JArray ?? new JArray();
 
-        public async Task<JArray> MenuList(CancellationToken ct) => await Json("menus", Menus, TimeSpan.FromHours(6), false, ct).ConfigureAwait(false) as JArray;
+        /// <summary>The menus. Each version of the app keeps its own copy, so an older list never hides a menu that came with this one.</summary>
+        public async Task<JArray> MenuList(bool force, CancellationToken ct) => await Json("menus-" + Program.Version, Menus, TimeSpan.FromHours(6), force, ct).ConfigureAwait(false) as JArray;
 
         /// <summary>The newest release of a GitHub project, and the file in it that fits the pattern.</summary>
         public async Task<JObject> Release(string repo, string pattern, bool force, CancellationToken ct)

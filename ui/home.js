@@ -6,11 +6,12 @@ import { startGame, closeGame, machine } from './play.js';
 import { line, fan, has } from './helper.js';
 
 const go = (...a) => tell('go', a);
+const game = m => ({ BO2: 'Black Ops II', BO3: 'Black Ops III' })[m.short.slice(0, 3)] ?? m.short;
 
 /** The top of Home, like the PS5's own: the games in a row, what is going on, and the one thing to do next. */
 export function hero(el) {
   const s = S.status, m = current(), on = s?.online && !s.standby, runs = on && s.titleId === m.titleId;
-  const begin = btn('Start the game', async () => { if (m.when === 'open' && S.armed !== m.slug) arm(m.slug); if (!await startGame(m.titleId, m.short.replace(/^BO2.*/, 'Black Ops II')) && m.when === 'open') arm(null); }, { kind: 'big', icon: 'play' }), end = btn('Close the game', () => closeGame(s.titleId, s.titleName ?? m.short), { kind: 'big', icon: 'power' });
+  const begin = btn('Start the game', async () => { if (m.when === 'open' && S.armed !== m.slug) arm(m.slug); if (!await startGame(m.titleId, game(m)) && m.when === 'open') arm(null); }, { kind: m.when === 'menu' ? 'main big' : 'big', icon: 'play' }), end = btn('Close the game', () => closeGame(s.titleId, s.titleName ?? m.short), { kind: 'big', icon: 'power' });
   const see = btn('See the menu', () => go('menus', m.slug), { kind: 'big' }), it = menuItem(m);
   let t = m.name, p, acts;
   if (!S.settings.ip) [t, p, acts] = ['Let’s find your PS5', 'Turn it on, jailbreak it, and keep it on the same network as this PC.', [btn('Find my PS5', pickConsole, { kind: 'main big', icon: 'refresh' })]];
@@ -18,13 +19,15 @@ export function hero(el) {
   else if (!s.online) [t, p, acts] = ['Your PS5 is quiet', `Nothing answers at ${s.ip}. It may be off, or it got a new address.`, [btn('Look again', check, { kind: 'main big', icon: 'refresh' }), btn('Find it', pickConsole, { kind: 'big' })]];
   else if (s.standby) [t, p, acts] = [`${name()} is in rest mode`, 'Wake it with the controller, then jailbreak it again if you have to.', [btn('Look again', check, { kind: 'main big', icon: 'refresh' })]];
   else if (runs && m.when === 'open') [t, p, acts] = [`${m.short} is running`, 'Your menu is ready to go over.', [btn(`Send the ${m.short} menu`, () => trySend(m), { kind: 'main big', icon: 'send' }), end, see]];
+  else if (runs && m.when === 'menu') [t, p, acts] = [`${game(m)} is running`, 'Wait about a minute at its main menu, then send the menu. It lasts for one match.', [btn(`Send the ${m.short} menu`, () => trySend(m), { kind: 'main big', icon: 'send' }), end, see]];
   else if (runs) [t, p, acts] = [`${s.titleName ?? m.short} is running`, 'Close it before you send this menu. It loads while the game starts.', [end, see]];
   else if (m.when === 'open') [p, acts] = [`Start the game on your PS5. The menu can follow by itself.`, [S.armed === m.slug ? btn('Stop waiting', () => arm(null), { kind: 'big on', icon: 'clock' }) : btn('Send when the game starts', () => arm(m.slug), { kind: 'main big', icon: 'clock' }), begin, see]];
+  else if (m.when === 'menu') [p, acts] = ['Start the game and wait about a minute at its main menu. Then send the menu from here.', [begin, see]];
   else [p, acts] = ['Send it while the game is closed, then start the game.', [btn('Send the menu', () => trySend(m), { kind: 'main big', icon: 'send' }), begin, see]];
   const armed = S.menus.find(m => m.slug === S.armed);
   const k = JSON.stringify([t, p, S.armed, m.slug, s?.titleId, S.lib[it.id]?.version, it.version]); if (el.dataset.k === k) return; el.dataset.k = k;
   const had = document.activeElement?.dataset?.m;
-  fill(el, h('div.shelf', { role: 'group', 'aria-label': 'Mod menus' }, S.menus.map(x => h('button.tile', { type: 'button', 'data-m': x.slug, 'aria-pressed': String(x === m), 'aria-label': x.name, style: { '--art': `url("${x.art}")`, '--pos': x.pos }, onclick: () => choose(x) }, s?.titleId === x.titleId && h('i.lamp'))), h('div.name', h('b', m.short.replace(/^BO2.*/, 'Black Ops II')), h('span', m.mode)),
+  fill(el, h('div.shelf', { role: 'group', 'aria-label': 'Mod menus' }, S.menus.map(x => h('button.tile', { type: 'button', 'data-m': x.slug, 'aria-pressed': String(x === m), 'aria-label': x.name, style: { '--art': `url("${x.art}")`, '--pos': x.pos }, onclick: () => choose(x) }, s?.titleId === x.titleId && h('i.lamp'))), h('div.name', h('b', game(m)), h('span', m.mode)),
       h('button.tile.more', { type: 'button', 'aria-label': 'All payloads', onclick: () => go('payloads') }, icon('payloads'))),
     h('h1', t), h('p', p), h('div.row', acts), armed && armed !== m && h('p.armed', icon('clock'), `Waiting for ${armed.short} to start.`, h('button.link', { type: 'button', onclick: () => arm(null) }, 'Stop waiting')));
   if (had) el.querySelector(`[data-m="${had}"]`)?.focus();

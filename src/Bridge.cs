@@ -97,7 +97,7 @@ namespace XyraL.Toolbox
 
                 // Payloads
                 ["catalog"] = async (a, ct) => await _web.Payloads(B(a, "force"), ct),
-                ["menus"] = async (a, ct) => await _web.MenuList(ct),
+                ["menus"] = async (a, ct) => await _web.MenuList(B(a, "force"), ct),
                 ["release"] = async (a, ct) => await _web.Release(S(a, "repo"), S(a, "pattern"), B(a, "force"), ct),
                 ["get"] = Get,
                 ["forget"] = (a, ct) =>
