@@ -101,7 +101,7 @@ const j = async f => (await fetch(f)).json(); [S.catalog, S.menus] = await Promi
 drawHead(); go('home');
 if (/\.xyral$/i.test(i.start ?? '')) run(() => addAddons([i.start])); else if (i.start) { go('send'); run(() => addFiles([i.start])); }
 // After an update, once: what is new. A first start has nothing to compare with.
-const NEWS = ['Discord status: your profile can show the game that runs on your PS5. Turn it on in Settings', 'Make your own theme, with your colours and your picture', 'Add-ons: share themes and payload lists as one small file, or add one that somebody else made'];
+const NEWS = ['Discord status: your profile can show the game that runs on your PS5. Turn it on in Settings. You no longer need an app ID', 'Make your own theme, with your colours and your picture', 'Add-ons: share themes and payload lists as one small file, or add one that somebody else made'];
 if (S.settings.seen !== S.version) { const old = S.settings.seen || S.settings.ip; run(() => set({ seen: S.version })); if (old) toast(`XyraL Toolbox is now on ${S.version}.`, 'ok', ['What’s new', () => dialog(`New in ${S.version}`, h('ul.news', NEWS.map(t => h('li', t))), [['Close', true, 'main']])]); }
 run(tellDiscord); run(startCopies); run(check); if (S.settings.watches?.length) run(arm); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
 document.body.classList.add('awake');

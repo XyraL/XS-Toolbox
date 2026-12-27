@@ -58,6 +58,16 @@ namespace XyraL.Toolbox.Engine
             }
         }
 
+        /// <summary>The name of one installed game, or null.</summary>
+        public static async Task<string> Title(Ftp ftp, string id, CancellationToken ct)
+        {
+            var g = new Game { id = id }; var dir = "/user/appmeta/" + id; var files = await ftp.List(dir, ct).ConfigureAwait(false); var ms = new MemoryStream();
+            var f = files.Select(x => x.name).FirstOrDefault(n => n == "param.json") ?? files.Select(x => x.name).FirstOrDefault(n => n == "param.sfo"); if (f == null) return null;
+            await ftp.Get(dir + "/" + f, ms, null, ct, 2_000_000).ConfigureAwait(false);
+            if (f == "param.json") Param(g, Encoding.UTF8.GetString(ms.ToArray())); else if (Sfo(ms.ToArray()).TryGetValue("TITLE", out var t)) g.title = t;
+            return Files.OneLine(g.title, 120);
+        }
+
         public static void Param(Game g, string json)
         {
             try

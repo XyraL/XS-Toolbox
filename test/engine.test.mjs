@@ -10,8 +10,8 @@ try {
   // Finding it
   is('find', (await call('find')).map(c => [c.ip, c.name, c.firmware]), [['127.0.0.1', 'PS5-Test', '14.40']]);
   is('bad address', (await call('checkIp', { ip: '8.8.8.8' })).error != null, true); yes('text address', (await call('checkIp', { ip: 'evil.com' })).error); is('good address', await call('checkIp', { ip: ' 192.168.1.5 ' }), '192.168.1.5');
-  await ctl({ title: ['PPSA01547', 'Grand Theft Auto VI'] }); let s = await call('status'); is('status', [s.online, s.ftp, s.titleId, s.standby], [true, false, 'PPSA01547', false]);
-  await ctl({ standby: true, title: null }); is('rest mode', (await call('status')).standby, true); await ctl({ standby: false });
+  await ctl({ tells: true, title: ['PPSA01547', 'Grand Theft Auto VI'] }); let s = await call('status'); is('status', [s.online, s.ftp, s.titleId, s.standby], [true, false, 'PPSA01547', false]);
+  await ctl({ tells: false, standby: true, title: null }); is('rest mode', (await call('status')).standby, true); await ctl({ standby: false });
 
   // Payloads
   let cat = await call('catalog', { force: true }); const it = id => (cat.payloads ?? cat.items ?? cat).find(x => x.id === id); const ftp = it('ftpsrv'); yes('index', ftp?.url);

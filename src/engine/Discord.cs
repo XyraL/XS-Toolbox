@@ -23,7 +23,7 @@ namespace XyraL.Toolbox.Engine
 
         static TaskCompletionSource<bool> New() => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        /// <param name="say">Hears "off", "looking" (Discord is not open), "on" with the person's name there, or "bad" with a reason.</param>
+        /// <param name="say">Hears "off", "looking" (Discord is not open), "on" with the person's name there, "refused" when it takes the app but not the status, or "bad" with a reason.</param>
         public Discord(Action<string, string> say) { _say = say; }
         public object State { get { lock (_lock) return new { state = _state, who = _who }; } }
 
@@ -71,7 +71,7 @@ namespace XyraL.Toolbox.Engine
             var (op, hi) = await Read(p).ConfigureAwait(false);
             if (op == 2) return Files.OneLine((string)hi["message"], 120) ?? "Discord did not say why.";
             if ((string)hi["evt"] != "READY") return null;
-            var u = hi["data"]?["user"]; Say("on", Files.OneLine((string)u?["global_name"] ?? (string)u?["username"], 60) ?? "Discord");
+            var u = hi["data"]?["user"]; var me = Files.OneLine((string)u?["global_name"] ?? (string)u?["username"], 60) ?? "Discord"; Say("on", me);
 
             int sent = -1; var at = DateTime.MinValue; var read = Read(p);
             while (true)
@@ -86,6 +86,7 @@ namespace XyraL.Toolbox.Engine
                 var first = turn == sent ? await Task.WhenAny(read, news).ConfigureAwait(false) : await Task.WhenAny(read, Task.Delay(200)).ConfigureAwait(false);
                 if (first != read) continue;
                 var (o, m) = await read.ConfigureAwait(false);
+                if (o == 1 && (string)m["cmd"] == "SET_ACTIVITY") { if ((string)m["evt"] == "ERROR") Say("refused", Files.OneLine((string)m["data"]?["message"], 200) ?? "It did not say why."); else Say("on", me); }
                 if (o == 2) return null; if (o == 3) await Write(p, 4, m).ConfigureAwait(false);
                 read = Read(p);
             }

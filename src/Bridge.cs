@@ -22,7 +22,7 @@ namespace XyraL.Toolbox
         readonly Dictionary<string, Do> _do; readonly MainForm _form; readonly string _start;
         readonly ConcurrentDictionary<string, CancellationTokenSource> _jobs = new ConcurrentDictionary<string, CancellationTokenSource>();
         readonly Web _web; JObject _set, _lib; Ftp _browse, _move, _side; string _ftpAt; LineStream _klog, _shell; readonly Copies _copies;
-        readonly Folders _boot; Ftp _pay; JObject _known; readonly object _lock = new object(); int _busy; readonly byte[] _key; readonly Diary _diary = new Diary(Program.Home, Path.Combine(Program.Docs, "Crash reports")); readonly Watcher _watch; FileStream _rec; readonly Play _play = new Play(Program.Home); readonly Discord _discord; readonly Addons _addons = new Addons(Program.Home);
+        readonly Folders _boot; Ftp _pay; JObject _known; readonly object _lock = new object(); int _busy; readonly byte[] _key; readonly Running _running = new Running(); readonly Diary _diary = new Diary(Program.Home, Path.Combine(Program.Docs, "Crash reports")); readonly Watcher _watch; FileStream _rec; readonly Play _play = new Play(Program.Home); readonly Discord _discord; readonly Addons _addons = new Addons(Program.Home);
         public int Busy => _busy; public bool Copying => _copies.Running; public bool Playing => _play.Playing;
 
         static string SetFile => Path.Combine(Program.Home, "settings.json");
@@ -314,7 +314,7 @@ namespace XyraL.Toolbox
                 {
                     var t = (string)JObject.Parse(File.ReadAllText(Path.Combine(S(a, "dir"), "backup.json")))["title"];
                     var c = (await Discovery.Query(new[] { System.Net.IPAddress.Parse(Ip()) }, 1500, true, ct)).FirstOrDefault();
-                    if (c?.titleId == t) throw new UserError("That game is running. Close it on the PS5 first, then put the save back.");
+                    if ((c?.titleId ?? await _running.Fresh(Ip(), ShellPort, FtpPort, ct)) == t) throw new UserError("That game is running. Close it on the PS5 first, then put the save back. If it is closed already, start the shell on Home and try again.");
                     return await Saves.Restore(M(), SaveDir, S(a, "dir"), P(a), ct);
                 },
 
@@ -421,7 +421,8 @@ namespace XyraL.Toolbox
             var ip = Ip();
             var q = Discovery.Query(new[] { System.Net.IPAddress.Parse(ip) }, 1200, true, ct); var f = Net.IsOpen(ip, FtpPort, 1200, ct); var u = Help(ip, ct);
             var c = (await q).FirstOrDefault(); var ftp = await f; var help = await u; var on = c != null || ftp || help != null || await Discovery.Ping(ip);
-            return new { ip, online = on, ftp, helper = help, name = c?.name, firmware = c?.firmware, titleId = c?.titleId, titleName = c?.titleName, standby = c?.standby ?? false, detail = c != null, linked = _play.Linked(ip, c?.id) != null };
+            string id = c?.titleId, name = c?.titleName; bool sees = id != null; if (!sees && on && c?.standby != true) (id, name, sees) = await _running.Now(ip, ShellPort, FtpPort, ftp, ct);
+            return new { ip, online = on, ftp, helper = help, name = c?.name, firmware = c?.firmware, titleId = id, titleName = name, sees, standby = c?.standby ?? false, detail = c != null, linked = _play.Linked(ip, c?.id) != null };
         }
 
         /// <summary>Everything that is kept on the PS5 to be started there. Each part can be missing.</summary>
@@ -555,6 +556,6 @@ namespace XyraL.Toolbox
             finally { if (job != null) { _jobs.TryRemove(job, out _); Interlocked.Decrement(ref _busy); } cts.Dispose(); }
         }
 
-        public void Dispose() { _discord.Dispose(); _klog?.Dispose(); _shell?.Dispose(); _browse?.Dispose(); _move?.Dispose(); _side?.Dispose(); _pay?.Dispose(); _copies.Dispose(); _play.Dispose(); _watch.Dispose(); _rec?.Dispose(); }
+        public void Dispose() { _discord.Dispose(); _running.Dispose(); _klog?.Dispose(); _shell?.Dispose(); _browse?.Dispose(); _move?.Dispose(); _side?.Dispose(); _pay?.Dispose(); _copies.Dispose(); _play.Dispose(); _watch.Dispose(); _rec?.Dispose(); }
     }
 }

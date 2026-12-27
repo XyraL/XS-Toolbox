@@ -77,13 +77,11 @@ Press `Ctrl+K` anywhere to find a game, payload, menu or folder.
 
 ## Discord status
 
-Discord wants an app ID for this. You make one once, and it is free:
+Open **Settings > Discord status** and turn on **Show the game I play on my PS5**. You can hide the name of the game.
 
-1. Open [discord.com/developers/applications](https://discord.com/developers/applications) and press **New Application**. Its name is what your profile shows.
-2. Copy the **Application ID** from **General Information**. It is a public number. Never share the token or the client secret from the same site.
-3. In the app, open **Settings > Discord status**, turn it on, paste the ID and press **Save**.
-
-Discord has to be open on the same PC. You can hide the name of the game.
+- Discord has to be open on the same PC, and so does the Toolbox.
+- The app sees which game runs through the **file server** or the **shell**, so start one of them on **Home**.
+- If nothing shows, look in Discord under **Settings > Activity Privacy** and allow sharing your activity.
 
 ## Good to know
 
