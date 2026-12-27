@@ -1,6 +1,6 @@
 import { fill, S, call, on, tell, h, icon, run, toast, set, dialog } from './core.js';
 import { check, pickConsole, firmware, name, send, stale } from './console.js';
-import { allItems, refresh, menuTick, current } from './data.js';
+import { allItems, refresh, menuTick, current, mergeMenus } from './data.js';
 import home, { hero } from './home.js';
 import menus from './menus.js';
 import payloads from './payloads.js';
@@ -17,6 +17,9 @@ import logs from './logs.js';
 import tools from './tools.js';
 import { updates } from './boot.js';
 import settings from './settings.js';
+import { applyLook, themeArt } from './theme.js';
+import { addFiles as addAddons } from './addons.js';
+import { tellDiscord } from './discord.js';
 import { start as startCopies } from './copies.js';
 
 const NAV = [['', [home]], ['Play', [games, captures]], ['Mods', [menus, payloads, sendTab]], ['Your PS5', [files, looks, logs, tools]], ['', [settings]]], TABS = NAV.flatMap(([, l]) => l);
@@ -45,14 +48,14 @@ addEventListener('keydown', e => {
 // Behind everything is the art of the game that is running, or of the menu that was picked last.
 const art = document.getElementById('art'); let shown;
 function drawArt() {
-  const pick = S.settings.background ?? 'auto', m = pick === 'plain' ? null : S.menus.find(x => x.slug === pick) ?? current(), src = m?.art ?? null;
+  const pick = S.settings.background ?? 'auto', m = pick === 'plain' ? null : themeArt() ?? S.menus.find(x => x.slug === pick) ?? current(), src = m?.art ?? null;
   if (src === shown) return; shown = src;
   for (const c of ['glow', 'shot']) {
     const old = art.querySelector(`.${c}:not(.out)`), n = h('div', { class: c }); if (src) n.style.backgroundImage = `url("${src}")`; n.style.setProperty('--pos', m?.pos ?? '50% 30%');
     art.insertBefore(n, art.querySelector('.shot')); if (c === 'shot') art.append(n); old?.classList.add('out'); setTimeout(() => old?.remove(), 700);
   }
 }
-['status', 'menu', 'look', 'index'].forEach(e => on(e, drawArt));
+['status', 'menu', 'look', 'index', 'art', 'addons'].forEach(e => on(e, drawArt));
 
 const chip = document.getElementById('console'); chip.onclick = () => run(pickConsole);
 function drawHead() {
@@ -71,7 +74,6 @@ on('window', w => document.body.classList.toggle('max', w.max));
 on('output', o => { S.output.push({ ...o, at: Date.now() }); if (S.output.length > 400) S.output.shift(); tell('out'); });
 on('game', g => { S.games.set(g.id, g); tell('gamelist'); });
 
-export function applyLook() { document.body.dataset.look = S.settings.look ?? 'vice'; document.body.dataset.nav = S.settings.nav ?? 'side'; document.body.classList.toggle('still', S.settings.motion === false); }
 on('look', applyLook);
 
 // Files can be dropped anywhere. What happens depends on the tab that is open.
@@ -84,7 +86,7 @@ addEventListener('drop', e => {
   e.preventDefault(); over = 0; drop.classList.remove('on'); const f = [...e.dataTransfer.files]; if (!f.length) return;
   if (now.id === 'looks') return run(() => takePicture(f[0]));
   run(async () => {
-    const l = await call('dropped', { paths: [] }, f);
+    const l = await call('dropped', { paths: [] }, f); if (l.length && l.every(x => /\.xyral$/i.test(x.path))) return addAddons(l.map(x => x.path));
     if (now.id === 'files' && S.status?.ftp) return uploadHere(l.map(x => x.path));
     if (now.id !== 'files' && l.length && l.every(x => /\.pkg$/i.test(x.path))) return installFiles(l.map(x => x.path));
     const only = l.filter(x => !x.dir).map(x => x.path); if (!only.length) return toast('Drop a file to send. To copy a whole folder, open Files first.', 'bad');
@@ -93,13 +95,13 @@ addEventListener('drop', e => {
 });
 
 const i = await call('init'); S.helper = i.helper; S.known = i.known ?? {};
-Object.assign(S, { version: i.version, settings: i.settings, lib: i.library, folders: i.folders });
+Object.assign(S, { version: i.version, settings: i.settings, lib: i.library, folders: i.folders, addons: i.addons ?? [] });
 applyLook();
-const j = async f => (await fetch(f)).json(); [S.catalog, S.menus] = await Promise.all([j('catalog.json'), j('menus.json')]);
+const j = async f => (await fetch(f)).json(); [S.catalog, S.menus] = await Promise.all([j('catalog.json'), j('menus.json')]); mergeMenus();
 drawHead(); go('home');
-if (i.start) { go('send'); run(() => addFiles([i.start])); }
+if (/\.xyral$/i.test(i.start ?? '')) run(() => addAddons([i.start])); else if (i.start) { go('send'); run(() => addFiles([i.start])); }
 // After an update, once: what is new. A first start has nothing to compare with.
-const NEWS = ['Remote play is built in. Nothing else to install', 'The tabs are at the side now, and Tools has a page for each tool. You can put the tabs back on top in Settings', 'Join .pkg pieces, and see what is in a package before you install it', 'Delete screenshots and clips from the PS5', 'Live folder: save a file here, and it is on the PS5', 'Crash catcher, temperatures, play time, and what takes the room', 'The PS5 can rest or turn off when all copies are done'];
+const NEWS = ['Discord status: your profile can show the game that runs on your PS5. Turn it on in Settings', 'Make your own theme, with your colours and your picture', 'Add-ons: share themes and payload lists as one small file, or add one that somebody else made'];
 if (S.settings.seen !== S.version) { const old = S.settings.seen || S.settings.ip; run(() => set({ seen: S.version })); if (old) toast(`XyraL Toolbox is now on ${S.version}.`, 'ok', ['What’s new', () => dialog(`New in ${S.version}`, h('ul.news', NEWS.map(t => h('li', t))), [['Close', true, 'main']])]); }
-run(startCopies); run(check); if (S.settings.watches?.length) run(arm); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
+run(tellDiscord); run(startCopies); run(check); if (S.settings.watches?.length) run(arm); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
 document.body.classList.add('awake');

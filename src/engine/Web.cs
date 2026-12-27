@@ -76,6 +76,30 @@ namespace XyraL.Toolbox.Engine
         /// <summary>The menus. Each version of the app keeps its own copy, so an older list never hides a menu that came with this one.</summary>
         public async Task<JArray> MenuList(bool force, CancellationToken ct) => await Json("menus-" + Program.Version, Menus, TimeSpan.FromHours(6), force, ct).ConfigureAwait(false) as JArray;
 
+        /// <summary>An add-on from GitHub. A link to the page of the file is turned into one to the file itself.</summary>
+        public async Task<JObject> Addon(string url, CancellationToken ct)
+        {
+            url = (url ?? "").Trim(); var m = Regex.Match(url, @"^https://github\.com/([^/]+/[^/]+)/(?:blob|raw)/(.+)$"); if (m.Success) url = "https://raw.githubusercontent.com/" + m.Groups[1].Value + "/" + m.Groups[2].Value; url = Regex.Replace(url, @"[?#].*$", "");
+            if (!Regex.IsMatch(url, @"^https://(raw\.githubusercontent\.com|gist\.githubusercontent\.com)/")) throw new UserError("Use a link to an add-on file on GitHub. You can also download the file and drag it into this window.");
+            try
+            {
+                using (var t = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    t.CancelAfter(20000);
+                    using (var r = await _h.GetAsync(Where(url), HttpCompletionOption.ResponseHeadersRead, t.Token).ConfigureAwait(false))
+                    {
+                        if (!r.IsSuccessStatusCode) throw new UserError(r.StatusCode == HttpStatusCode.NotFound ? "There is no add-on at that link." : $"GitHub answered with error {(int)r.StatusCode}. Try again later.");
+                        using (var s = await r.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                        {
+                            var o = new MemoryStream(); var b = new byte[65536]; int n; while ((n = await s.ReadAsync(b, 0, b.Length, t.Token).ConfigureAwait(false)) > 0) { o.Write(b, 0, n); if (o.Length > Addons.Most) throw new UserError("That file is too big for an add-on."); }
+                            var a = Addons.Check(System.Text.Encoding.UTF8.GetString(o.ToArray()).TrimStart('\uFEFF')); a.Remove("mine"); a["from"] = url; return Addons.Check(a.ToString());
+                        }
+                    }
+                }
+            }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException) { ct.ThrowIfCancellationRequested(); throw new UserError("GitHub could not be reached. Try again."); }
+        }
+
         /// <summary>The newest release of a GitHub project, and the file in it that fits the pattern.</summary>
         public async Task<JObject> Release(string repo, string pattern, bool force, CancellationToken ct)
         {

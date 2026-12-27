@@ -75,6 +75,9 @@ namespace XyraL.Toolbox.Engine
 
         public static string Hash(string text) { using (var h = SHA256.Create()) return string.Concat(h.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text)).Select(b => b.ToString("x2"))); }
 
+        /// <summary>Text from somewhere else as one line to show: no line breaks, control signs or signs that turn text around. Null when nothing is left.</summary>
+        public static string OneLine(string s, int max) { s = Regex.Replace(s ?? "", @"[\p{C}\p{Zl}\p{Zp}]+", " ").Trim(); if (s.Length > max) s = s.Substring(0, char.IsHighSurrogate(s[max - 1]) ? max - 1 : max).Trim(); return s == "" ? null : s; }
+
         static readonly HashSet<string> Reserved = new HashSet<string>(
             new[] { "CON", "PRN", "AUX", "NUL" }.Concat(Enumerable.Range(1, 9).SelectMany(i => new[] { "COM" + i, "LPT" + i })), StringComparer.OrdinalIgnoreCase);
 

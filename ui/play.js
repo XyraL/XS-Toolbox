@@ -1,7 +1,7 @@
 // Starting and closing games, storage, temperatures and rest mode. All of it goes through the shell payload.
 import { S, call, h, btn, icon, toast, confirm, dialog, size, tell, job } from './core.js';
 import { check, port, send } from './console.js';
-import { byId, setups } from './data.js';
+import { byId, setups, versions } from './data.js';
 import { copying } from './copies.js';
 import { ready, power } from './helper.js';
 import { showUsage } from './usage.js';
@@ -66,7 +66,7 @@ export function pkgNotes(p) {
     o.push([same ? `This is for ${p.titleId}. Your copy of ${same.title} is ${same.id}, so it does not fit. Get the one for ${same.id}.` : `This ${p.part} is for ${p.titleId}, and that game is not on your PS5.`, true]);
   }
   if (g?.version && p.version && p.part === 'update') { if (!newer(p.version, g.version)) o.push([newer(g.version, p.version) ? `Your game is on ${g.version} already, which is newer.` : `Your game is on ${g.version} already.`]); }
-  if (m?.gameVersion && p.part === 'update' && p.version && setups(m).every(x => newer(p.version, x.gameVersion))) o.push([`Our ${m.name} is made for version ${setups(m).map(x => x.gameVersion).join(' and ')}. It will not load on ${p.version}.`]);
+  if (m?.gameVersion && p.part === 'update' && p.version && versions(m).every(v => newer(p.version, v))) o.push([`Our ${m.name} is made for version ${versions(m).join(' and ')}. It will not load on ${p.version}.`]);
   return o;
 }
 export const pkgCard = p => h('div.pkg', p.icon || S.games.get(p.titleId)?.icon ? h('img', { alt: '', src: p.icon ?? 'icons/' + encodeURIComponent(S.games.get(p.titleId).icon) }) : h('div.noicon', icon('games')), h('div.grow', h('b', p.title ?? p.name), h('small', [`${p.kind} ${PART[p.part]?.toLowerCase() ?? 'package'}`, p.version && `version ${p.version}`, p.titleId, size(p.size), p.pieces && `${p.pieces.pieces.length} pieces`].filter(Boolean).join(', ')), p.title && h('small.mono', { title: p.name }, p.name), pkgNotes(p).map(([t, bad]) => h('p.warnbox', { class: bad ? 'bad' : '' }, icon('warn'), t))));

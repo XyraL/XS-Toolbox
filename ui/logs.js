@@ -33,7 +33,7 @@ export default {
     const start = async () => { if (!(await call('ports', { ports: [port('klog')] })).length) await send(byId('klogsrv')); await connect(); };
     const read = async () => { const w = needFtp('this log'); fill(note); text = ''; if (w) { out.hidden = true; fill(note, w); return; } out.hidden = false; const m = which; try { const t = await call('readText', { path: m }); if (which !== m) return; text = t; fill(note, ...explain(t).map(([, k, s]) => h('p.mean', { class: k }, icon(k === 'ok' ? 'ok' : k === 'bad' ? 'warn' : 'q'), s))); } catch (e) { if (which !== m) return; fill(note, h('p.mean.info', icon('q'), /is not on the PS5/.test(e.message) ? 'There is no log yet. It is written the first time you send this menu.' : e.message)); } paint(); };
     function draw() {
-      const all = [['live', 'System log'], ...S.menus.map(m => [m.log, `${m.short} menu`])];
+      const all = [['live', 'System log'], ...S.menus.filter(m => m.log).map(m => [m.log, `${m.short} menu`])];
       fill(side, ...all.map(([k, t]) => h('button', { type: 'button', 'aria-current': k === which ? 'true' : null, onclick: () => { which = k; draw(); k === 'live' ? (fill(note), out.hidden = false, paint()) : read(); } }, t)));
       const live = which === 'live';
       fill(top, h('div', h('h1', all.find(a => a[0] === which)?.[1] ?? 'Log'), h('p', live ? (S.klogOn ? 'Live. Crashes are red, errors are yellow.' : 'Not connected') : h('span.mono', which))), find,

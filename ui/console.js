@@ -57,6 +57,8 @@ export const portOf = it => ({ ftpsrv: port('ftp'), klogsrv: port('klog'), shsrv
 export const have = it => S.lib[it.id];
 export const stale = it => !!(have(it) && it.version && have(it).version !== it.version);
 export async function download(it) {
+  // Whatever button was pressed, the first download from an add-on asks. After that it is on the list of what this person uses.
+  if (it.addon && !have(it) && !await confirm(`Download ${it.name}?`, `It comes from the add-on ${it.addon} by ${it.by}, and from the project ${it.source?.replace('https://github.com/', '')}. Nobody at XyraLScripts has tried it. It gets full control of your PS5, like every payload.`, 'Download it')) throw Object.assign(new Error('Not downloaded.'), { stopped: true });
   if (!it.url) throw new Error(`There is no download for ${it.name} right now. Check for updates and try again.`);
   S.lib = await job(`Downloading ${it.name}`, 'get', { id: it.id, name: it.name, version: it.version, url: it.url, file: it.file, sha256: it.sha256 }); tell('lib');
 }

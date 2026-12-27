@@ -55,12 +55,15 @@ Payloads stay loaded until the PS5 restarts, so do step 4 again after each jailb
 | **Logs** | The live system log, and what our menu logs mean in plain words |
 | **Tools** | Live folder, crash catcher, temperatures and play time, what takes the room, a shell, what is running, messages on the PS5's screen, the control pages of other payloads, a file checker, joining `.pkg` pieces, and moving the app to another PC |
 | **Settings** | Colours, background, ports and protection |
+| **Themes and add-ons** | Make your own theme with your colours and your picture. Share themes and payload lists as one small file, or add one by somebody else. See [how to write one](docs/ADDONS.md) |
+| **Discord status** | Off by default. Your Discord profile then shows the game that runs on your PS5. See [Discord status](#discord-status) |
 
 Press `Ctrl+K` anywhere to find a game, payload, menu or folder.
 
 ![The Tools page, with a card for each tool](docs/tools.jpg)
 ![Temperatures and play time](docs/health.jpg)
 ![The Mod menus tab](docs/menus.jpg)
+![Making a theme](docs/theme.jpg)
 ![The payloads on the PS5, with their versions and updates](docs/payloads.jpg)
 ![The start-up list](docs/startup.jpg)
 ![The Looks tab](docs/looks.jpg)
@@ -72,12 +75,23 @@ Press `Ctrl+K` anywhere to find a game, payload, menu or folder.
 
 `F11` fills the whole screen, `F9` takes a picture. It works in your own network, and only one device can play at a time. The user on the PS5 needs an account ID, as with Sony's own app. A cable to the PC or the PS5 makes the biggest difference if the picture stutters.
 
+## Discord status
+
+Discord wants an app ID for this. You make one once, and it is free:
+
+1. Open [discord.com/developers/applications](https://discord.com/developers/applications) and press **New Application**. Its name is what your profile shows.
+2. Copy the **Application ID** from **General Information**. It is a public number. Never share the token or the client secret from the same site.
+3. In the app, open **Settings > Discord status**, turn it on, paste the ID and press **Save**.
+
+Discord has to be open on the same PC. You can hide the name of the game.
+
 ## Good to know
 
 - **Files is careful by default.** You can only change things in `/data`, on USB and on extended storage. The rest is look and copy only, unless you turn that off in Settings.
 - **Saves stay locked to your console.** A copy only works on the same PS5 with the same user. Before a save is put back, the one on the PS5 is copied to your PC first.
 - **Downloads are checked** against the fingerprint their maker published, when there is one.
-- **Nothing about you or your PS5 is sent to anyone.** The app only talks to your PS5 and to the sites it downloads from.
+- **Nothing about you or your PS5 is sent to anyone.** The app only talks to your PS5 and to the sites it downloads from. If you turn on Discord status, it also tells the Discord app on your PC which game runs.
+- **Add-ons are never code**, only text, colours and pictures. XyraLScripts doesn't check them, so only add payload lists by people you trust.
 - **Offline is safer.** Modding online can get your account or console banned.
 
 ## Problems

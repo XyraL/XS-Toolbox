@@ -1,6 +1,6 @@
 import { fill, S, call, on, h, btn, ibtn, icon, toast, dialog, confirm, day, set, when, run } from './core.js';
 import { send, have, stale, download, panel, warnFw } from './console.js';
-import { GROUPS, item, mine, community, allItems, refresh, checkedAt } from './data.js';
+import { GROUPS, item, mine, added, community, allItems, refresh, checkedAt } from './data.js';
 import { drawOn, drawBoot, keep, fresh, scan, updates } from './boot.js';
 
 let group = 'start', word = '';
@@ -50,8 +50,8 @@ export default {
     el.append(side, h('div.col', top, list));
     const upAll = async () => { const l = allItems().filter(stale); for (const it of l) await download(it); toast(`${l.length} updated.`); };
     function draw() {
-      const own = S.catalog.map(item), my = mine(), com = community(), up = allItems().filter(stale); if (group === 'up' && !up.length) group = 'start'; const ons = updates().length, here = !word && { on: drawOn, boot: drawBoot }[group];
-      const gs = [['fav', 'Favourites', [...own, ...my, ...com].filter(i => favs().includes(i.id))], ['up', 'Updates', up], ...Object.keys(GROUPS).map(g => [g, GROUPS[g], g === 'mine' ? my : g === 'all' ? com : own.filter(i => i.group === g)])];
+      const own = S.catalog.map(item), my = [...mine(), ...added()], com = community(), up = allItems().filter(stale); if (group === 'up' && !up.length) group = 'start'; const ons = updates().length, here = !word && { on: drawOn, boot: drawBoot }[group];
+      const gs = [['fav', 'Favourites', [...own, ...my, ...com].filter(i => favs().includes(i.id))], ['up', 'Updates', up], ...S.addons.filter(a => a.payloads).map(a => ['add:' + a.id, a.name, my.filter(i => i.group === 'add:' + a.id)]), ...Object.keys(GROUPS).map(g => [g, GROUPS[g], g === 'mine' ? my.filter(i => i.group === 'mine') : g === 'all' ? com : own.filter(i => i.group === g)])];
       const nav = (k, t, i, n) => h('button', { type: 'button', 'aria-current': !word && group === k ? 'true' : null, onclick: () => { group = k; word = find.value = ''; draw(); list.scrollTop = 0; } }, h('span.sn', icon(i), t), n > 0 && h('em.hot2', { title: `${n} ${n === 1 ? 'update' : 'updates'}` }, String(n)));
       fill(side, nav('on', 'On your PS5', 'console', ons), nav('boot', 'Start-up', 'power', 0), h('hr'), ...gs.filter(([k, , l]) => l.length || k === 'mine' || (k === 'fav')).map(([k, t, l]) => h('button', { type: 'button', 'aria-current': !word && group === k ? 'true' : null, onclick: () => { group = k; word = find.value = ''; draw(); list.scrollTop = 0; } }, t, h('em', String(l.length)))));
       if (here) { fresh(); const y = list.scrollTop; list.classList.add('here'); here(top, list); list.scrollTop = y; return; } list.classList.remove('here');
@@ -60,7 +60,7 @@ export default {
       fill(top, h('div', h('h1', w ? `“${word.trim()}”` : cur[1]), h('p', checkedAt() ? `Checked for updates ${when(checkedAt())}` : 'Not checked for updates yet')), find,
         up.length > 0 && btn(`Update all ${up.length}`, upAll, { kind: 'main', icon: 'down' }), ibtn('refresh', 'Check for updates', () => refresh(true).then(() => toast('Checked for updates.'))), btn('Follow a project', follow, { icon: 'plus' }));
       if (document.activeElement !== find && w) find.focus();
-      fill(list, ...(!w && group === 'all' ? [h('p.warnbox', icon('warn'), 'This is a public list of what others made, sorted by nobody here. Look at the project page before you send something you do not know.')] : []),
+      fill(list, ...(!w && cur[0].startsWith('add:') ? [h('p.warnbox', icon('warn'), 'This list comes from an add-on. XyraLScripts did not check what is on it. Look at the project page before you send something you do not know.')] : !w && group === 'all' ? [h('p.warnbox', icon('warn'), 'This is a public list of what others made, sorted by nobody here. Look at the project page before you send something you do not know.')] : []),
         ...(show.length ? show.map(row) : [h('div.empty', h('h3', w ? 'Nothing found' : group === 'fav' ? 'No favourites yet' : 'Nothing here yet'), h('p', w ? 'Try another word, or follow the project from GitHub.' : group === 'fav' ? 'Press the star next to a payload to keep it here.' : 'Follow a GitHub project, and its newest .elf shows up here.'))]));
     }
     draw(); const off = [on('lib', draw), on('index', draw), on('boot', draw), on('status', () => { if (['on', 'boot'].includes(group) && !S.boot) draw(); }), on('reload', () => { if (['on', 'boot'].includes(group)) run(scan); })]; document.addEventListener('favs', draw); if (!S.index.size) run(() => refresh(false));

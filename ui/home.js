@@ -25,9 +25,9 @@ export function hero(el) {
   else if (m.when === 'menu') [p, acts] = ['Start the game and wait about a minute at its main menu. Then send the menu from here.', [begin, see]];
   else [p, acts] = ['Send it while the game is closed, then start the game.', [btn('Send the menu', () => trySend(m), { kind: 'main big', icon: 'send' }), begin, see]];
   const armed = S.menus.find(m => m.slug === S.armed);
-  const k = JSON.stringify([t, p, s?.linked, S.armed, m.slug, s?.titleId, S.lib[it.id]?.version, it.version]); if (el.dataset.k === k) return; el.dataset.k = k;
+  const k = JSON.stringify([t, p, S.menus.length, s?.linked, S.armed, m.slug, s?.titleId, S.lib[it.id]?.version, it.version]); if (el.dataset.k === k) return; el.dataset.k = k;
   const had = document.activeElement?.dataset?.m;
-  fill(el, h('div.shelf', { role: 'group', 'aria-label': 'Mod menus' }, S.menus.map(x => h('button.tile', { type: 'button', 'data-m': x.slug, 'aria-pressed': String(x === m), 'aria-label': x.name, style: { '--art': `url("${x.art}")`, '--pos': x.pos }, onclick: () => choose(x) }, s?.titleId === x.titleId && h('i.lamp'))), h('div.name', h('b', game(m)), h('span', m.mode)),
+  fill(el, h('div.shelf', { role: 'group', 'aria-label': 'Mod menus' }, S.menus.map(x => h('button.tile', { type: 'button', 'data-m': x.slug, 'aria-pressed': String(x === m), 'aria-label': x.name, style: { '--art': x.art ? `url("${x.art}")` : 'linear-gradient(135deg, var(--a), var(--b))', '--pos': x.pos ?? '50% 50%' }, onclick: () => choose(x) }, s?.titleId === x.titleId && h('i.lamp'))), h('div.name', h('b', game(m)), h('span', m.mode)),
       h('button.tile.more', { type: 'button', 'aria-label': 'All payloads', onclick: () => go('payloads') }, icon('payloads'))),
     h('h1', t), h('p', p), h('div.row', acts), armed && armed !== m && h('p.armed', icon('clock'), `Waiting for ${armed.short} to start.`, h('button.link', { type: 'button', onclick: () => arm(null) }, 'Stop waiting')));
   if (had) el.querySelector(`[data-m="${had}"]`)?.focus();

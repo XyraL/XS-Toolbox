@@ -24,7 +24,7 @@ try {
   fs.appendFileSync(lib.ftpsrv.path, 'x'); yes('changed on the PC', /changed/.test((await call('send', { job: 's2', id: 'ftpsrv' })).error)); is('not sent', (await ctl({})).sent.length, 1);
   yes('http is refused', (await call('get', { job: 'h', id: 'x', name: 'x', version: '1', url: 'http://github.com/x.elf', file: 'x.elf' })).error); yes('path in a name', (await call('get', { job: 'h2', id: '..\\..\\x', name: 'x', version: '1', url: ftp.url, file: '..\\..\\evil.elf' })) && !fs.existsSync(path.join(dir, 'evil.elf')) && !fs.existsSync(path.join(home, 'evil.elf')));
   await ctl({ refuse: true }); lib = await get(it('klogsrv')); is('klogsrv is here', lib.klogsrv?.checked, true); const no = await call('send', { job: 's3', id: 'klogsrv' }); yes('loader refuses ' + JSON.stringify(no), /refused/.test(no.error)); await ctl({ refuse: false });
-  await web('off=1'); const c2 = await call('catalog', { force: true }); yes('offline keeps the last list', c2.error || (c2.payloads ?? c2.items ?? c2).length); await web('off=0'); const rel = await call('release', { repo: 'XyraL/XS-GTA6-PS5', force: true }); is('release', rel.version, 'v0.2');
+  await web('off=1'); const c2 = await call('catalog', { force: true }); yes('offline keeps the last list', c2.error || (c2.payloads ?? c2.items ?? c2).length); await web('off=0'); const rel = await call('release', { repo: 'XyraL/XS-GTA6-PS5', force: true }); is('release', rel.version, 'v0.3');
 
   // Files
   const names = async d => (await call('ls', { path: d })).map(e => e.name).sort(); const odd = "it's a (test) #1 & ünï.json"; yes('list', (await names('/data')).includes(odd)); is('odd name', await call('readText', { path: '/data/' + odd }), '{"a": 1}');

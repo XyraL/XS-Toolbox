@@ -9,10 +9,13 @@ export function item(c) {
   if (c.repo) { const r = S.rel[c.repo + '|' + (c.pattern ?? '')]; return { ...c, version: r?.version, url: r?.url, file: r?.file, sha256: r?.sha256, date: r?.date, notes: r?.notes, source: 'https://github.com/' + c.repo }; }
   const x = S.index.get(c.id); return { ...c, version: x?.version, url: x?.url, file: x?.filename, sha256: x?.checksum, date: x?.last_update, source: x?.source };
 }
-export const menuItem = m => { const r = S.rel[m.repo + '|']; return { id: m.slug, name: m.short + (m.short.includes(m.mode) ? '' : ' ' + m.mode.toLowerCase()) + ' menu', menu: m, version: r?.version, url: r?.url, file: r?.file, sha256: r?.sha256, date: r?.date, downloads: r?.downloads, notes: r?.notes, source: m.repo }; };
+export const menuItem = m => { const r = S.rel[m.repo + '|']; return { id: m.slug, addon: m.addon, by: m.addonBy, name: m.short + (m.short.includes(m.mode) ? '' : ' ' + m.mode.toLowerCase()) + ' menu', menu: m, version: r?.version, url: r?.url, file: r?.file, sha256: r?.sha256, date: r?.date, downloads: r?.downloads, notes: r?.notes, source: m.repo }; };
 export const mine = () => (S.settings.repos ?? []).map(r => item({ ...r, group: 'mine', by: r.repo.split('/')[0] }));
+/** What the add-ons bring. Their menus stand behind ours, and one of ours is never replaced. */
+export const added = () => S.addons.flatMap(a => (a.payloads ?? []).map(p => ({ ...item({ ...p, id: p.key }), group: 'add:' + a.id, by: a.by, addon: a.name })));
+export const mergeMenus = (l = S.menus.filter(m => !m.addon)) => { S.menus = [...l, ...S.addons.flatMap(a => (a.menus ?? []).map(m => ({ ...m, addon: a.name, addonBy: a.by })))]; };
 export const community = () => [...S.index.values()].filter(x => !S.catalog.some(c => c.id === x.id)).map(x => ({ id: x.id, group: 'all', name: x.name, desc: x.description || 'No description.', by: x.author, version: x.version, url: x.url, file: x.filename, sha256: x.checksum, date: x.last_update, source: x.source }));
-export const allItems = () => [...S.menus.map(menuItem), ...S.catalog.map(item), ...mine(), ...community().filter(c => S.lib[c.id])];
+export const allItems = () => [...S.menus.map(menuItem), ...S.catalog.map(item), ...mine(), ...added(), ...community().filter(c => S.lib[c.id])];
 export const byId = id => allItems().find(x => x.id === id) ?? community().find(x => x.id === id);
 
 // A newer version of this app. It only says so: the download is on the release page.
@@ -27,7 +30,7 @@ export const getApp = () => call('url', { url: S.app.page });
 /** Remembers which fingerprint is which version, so that a file on the PS5 can still be told apart when a newer one is out. */
 export function learn() {
   const add = {}, l = Object.entries(S.lib).map(([id, x]) => ({ id, version: x.version, sha256: x.sha256 }));
-  for (const i of [...S.menus.map(menuItem), ...S.catalog.map(item), ...mine(), ...community(), ...l]) { const s = i.sha256?.toLowerCase(); if (s && i.version && !S.known[s] && !add[s]) add[s] = [i.id, i.version]; }
+  for (const i of [...S.menus.map(menuItem), ...S.catalog.map(item), ...mine(), ...added(), ...community(), ...l]) { const s = i.sha256?.toLowerCase(); if (s && i.version && !S.known[s] && !add[s]) add[s] = [i.id, i.version]; }
   if (Object.keys(add).length) { Object.assign(S.known, add); call('known', { add }).catch(() => { }); }
 }
 
@@ -39,11 +42,11 @@ let last = 0; export const checkedAt = () => last;
 export async function refresh(force) {
   // Each project is asked once. The online menu list can name new ones, so those are asked when it has arrived.
   const asked = new Set(), ask = l => Promise.allSettled(l.map(([repo, pattern]) => { const k = keyOf(repo, pattern); if (asked.has(k)) return; asked.add(k); return lookUp(repo, pattern, force); })), ofMenus = () => S.menus.map(m => [m.repo, null]);
-  const repos = [...ofMenus(), ...S.catalog.filter(c => c.repo).map(c => [c.repo, c.pattern]), ...(S.settings.repos ?? []).map(r => [r.repo, r.pattern])];
+  const repos = [...ofMenus(), ...S.catalog.filter(c => c.repo).map(c => [c.repo, c.pattern]), ...(S.settings.repos ?? []).map(r => [r.repo, r.pattern]), ...S.addons.flatMap(a => (a.payloads ?? []).map(p => [p.repo, p.pattern]))];
   const r = await Promise.allSettled([
     call('catalog', { force }).then(l => { S.index = new Map(l.map(x => [x.id, x])); }),
     lookForApp(force),
-    call('menus', { force }).then(l => { if (Array.isArray(l) && l.length && l.every(m => m.slug && m.titleId && Array.isArray(m.steps))) S.menus = l; return ask(ofMenus()); }),
+    call('menus', { force }).then(l => { if (Array.isArray(l) && l.length && l.every(m => m.slug && m.titleId && Array.isArray(m.steps))) mergeMenus(l); return ask(ofMenus()); }),
     ask(repos)]);
   last = Date.now(); learn(); tell('index');
   const bad = r.find(x => x.status === 'rejected'); if (bad) throw bad.reason;
@@ -51,22 +54,26 @@ export async function refresh(force) {
 
 /** Some menus were tested with more than one copy of a game ("also"). The menu then speaks about the copy that is running,
     or else the one that is installed, or else the first. */
-export const setups = m => m.also ? [m.first ??= { titleId: m.titleId, firmware: m.firmware, gameVersion: m.gameVersion }, ...m.also] : [m];
+export const setups = m => m.also ? [m.first ??= { titleId: m.titleId, firmware: m.firmware, gameVersion: m.gameVersion, gameVersions: m.gameVersions }, ...m.also] : [m];
 export function settle() {
-  for (const m of S.menus) if (m.also) { const l = setups(m), v = l.find(x => x.titleId === S.status?.titleId) ?? l.find(x => S.games.has(x.titleId)) ?? l[0]; m.titleId = v.titleId; m.firmware = v.firmware; m.gameVersion = v.gameVersion; }
+  for (const m of S.menus) if (m.also) { const l = setups(m), v = l.find(x => x.titleId === S.status?.titleId) ?? l.find(x => S.games.has(x.titleId)) ?? l[0]; m.titleId = v.titleId; m.firmware = v.firmware; m.gameVersion = v.gameVersion; m.gameVersions = v.gameVersions; }
 }
-const or = (l, k) => [...new Set(l.map(x => x[k]))].join(' or ');
+const each = (l, k) => [...new Set(l.flatMap(x => (k === 'gameVersion' && x.gameVersions) || x[k]))], or = (l, k) => each(l, k).join(' or ');
+/** Every game version a menu is made for, each once. */
+export const versions = m => each(setups(m), 'gameVersion');
+/** A menu can be made for a range of firmware, tested on each or not. */
+const within = (r, fw) => !!r && !newer(r[0], fw) && !newer(fw, r[1]);
 
 /** Does this menu fit this PS5? Each line is yes, no, or not known.
     "when" says when a menu is sent: with the game closed, with it open, or at the game's main menu. */
 export function fit(m) {
   settle();
   const fw = firmware(), s = S.status, g = S.games.get(m.titleId), running = s?.titleId === m.titleId, shut = m.when === 'closed', atMenu = m.when === 'menu';
-  const l = g || running ? [{ titleId: m.titleId, firmware: m.firmware, gameVersion: m.gameVersion }] : setups(m), fws = or(l, 'firmware'), ids = or(l, 'titleId'), vs = or(l, 'gameVersion');
+  const l = g || running ? [{ titleId: m.titleId, firmware: m.firmware, gameVersion: m.gameVersion, gameVersions: m.gameVersions }] : setups(m), fws = m.range ? m.range.join(' to ') : or(l, 'firmware'), ids = or(l, 'titleId'), vs = or(l, 'gameVersion');
   return [
-    { ok: fw == null ? null : l.some(x => x.firmware === fw), yes: `Firmware ${fw}`, no: `Your firmware is ${fw}. The menu was tested on ${fws} only.`, un: `Tested on firmware ${fws}. Yours is not known yet.` },
+    { ok: fw == null ? null : m.range ? within(m.range, fw) : l.some(x => x.firmware === fw), yes: `Firmware ${fw}`, no: m.range ? `Your firmware is ${fw}. The menu is made for ${fws}.` : `Your firmware is ${fw}. The menu was tested on ${fws} only.`, un: `${m.range ? 'Made for' : 'Tested on'} firmware ${fws}. Yours is not known yet.` },
     { ok: S.games.size === 0 && !g ? null : !!g, yes: `${m.titleId} is installed`, no: `${ids} is not among your installed games. Another region's copy has another ID.`, un: `Made for ${ids}. Connect the file server to check yours.` },
-    { ok: !g?.version ? null : g.version === m.gameVersion, yes: `Game version ${m.gameVersion}`, no: `Your game is version ${g?.version}. The menu is made for ${m.gameVersion}.`, un: `Made for game version ${vs}.` },
+    { ok: !g?.version ? null : (m.gameVersions ?? [m.gameVersion]).includes(g.version), yes: `Game version ${g?.version}`, no: `Your game is version ${g?.version}. The menu is made for ${vs}.`, un: `Made for game version ${vs}.` },
     { ok: !s?.detail ? null : shut ? !running : running, live: true, yes: shut ? 'The game is closed, as it should be' : atMenu ? 'The game is running. Send at its main menu, not in a match.' : 'The game is running', no: shut ? 'Close the game first, then send the menu.' : atMenu ? 'Open the game and wait at its main menu, then send the menu.' : 'Open the game first, then send the menu.', un: shut ? 'The game has to be closed when you send.' : atMenu ? 'The game has to be at its main menu when you send.' : 'The game has to be open when you send.' }];
 }
 

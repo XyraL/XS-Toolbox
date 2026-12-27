@@ -8,6 +8,7 @@ import { showRemote } from './remote.js';
 import { health, hours } from './health.js';
 import { crashes, live, moving } from './watch.js';
 import { watches } from './auto.js';
+import { addonPage } from './addons.js';
 
 let text = '', past = [];
 // eslint-disable-next-line no-control-regex
@@ -84,6 +85,7 @@ const TOOLS = [
     { id: 'install', icon: 'plus', name: 'Install a .pkg', what: 'From this PC, straight to the PS5', go: () => installFiles() },
     { id: 'join', icon: 'payloads', name: 'Join .pkg pieces', what: 'One file from _0, _1, _2 and so on', go: () => joinPieces() }]],
   ['This app', [
+    { id: 'addons', icon: 'addons', name: 'Add-ons', what: 'Themes, payload lists and menus by others', state: () => S.addons.length > 0 && String(S.addons.length), view: addonPage, note: 'One small file can bring a theme, a list of payloads or a menu. Make your own and share it.' },
     { id: 'moving', icon: 'copy', name: 'Move the Toolbox', what: 'Take your settings and setups to another PC', view: moving, note: 'One small file with your settings, consoles, setups and play time. Downloads and links for remote play are not in it.' }]],
 ];
 export const allTools = () => TOOLS.flatMap(([, l]) => l);
@@ -95,6 +97,6 @@ export default {
     const t = allTools().find(t => t.id === id && t.view);
     if (t) { el.append(h('div.thead', ibtn('back', 'All tools', () => tell('go', ['tools'])), h('div', h('h1', t.name), h('p', t.note ?? t.what)))); const box = h('div.tool'); el.append(box); return t.view(box, arg); }
     const draw = () => { const had = document.activeElement?.dataset?.tool; fill(el, h('div.top', h('div', h('h1', 'Tools'), h('p', 'Everything that has no tab of its own'))), TOOLS.map(([name, l]) => h('section.tgroup', h('h2', name), h('div.tgrid', l.map(t => { const s = t.state?.(); return h('button.tcard', { type: 'button', 'data-tool': t.id, onclick: e => run(() => openTool(t), e) }, icon(t.icon), h('b', t.name), h('small', t.what), s && h('em', s)); }))))); if (had) el.querySelector(`[data-tool="${had}"]`)?.focus(); };
-    draw(); let k = ''; const off = ['temps', 'live', 'listening', 'time'].map(e => on(e, () => { const n = allTools().map(t => t.state?.() || '').join(); if (n !== k) { k = n; draw(); } })); return () => off.forEach(f => f());
+    draw(); let k = ''; const off = ['temps', 'live', 'listening', 'time', 'addons'].map(e => on(e, () => { const n = allTools().map(t => t.state?.() || '').join(); if (n !== k) { k = n; draw(); } })); return () => off.forEach(f => f());
   }
 };

@@ -22,7 +22,7 @@ namespace XyraL.Toolbox
         readonly Dictionary<string, Do> _do; readonly MainForm _form; readonly string _start;
         readonly ConcurrentDictionary<string, CancellationTokenSource> _jobs = new ConcurrentDictionary<string, CancellationTokenSource>();
         readonly Web _web; JObject _set, _lib; Ftp _browse, _move, _side; string _ftpAt; LineStream _klog, _shell; readonly Copies _copies;
-        readonly Folders _boot; Ftp _pay; JObject _known; readonly object _lock = new object(); int _busy; readonly byte[] _key; readonly Diary _diary = new Diary(Program.Home, Path.Combine(Program.Docs, "Crash reports")); readonly Watcher _watch; FileStream _rec; readonly Play _play = new Play(Program.Home);
+        readonly Folders _boot; Ftp _pay; JObject _known; readonly object _lock = new object(); int _busy; readonly byte[] _key; readonly Diary _diary = new Diary(Program.Home, Path.Combine(Program.Docs, "Crash reports")); readonly Watcher _watch; FileStream _rec; readonly Play _play = new Play(Program.Home); readonly Discord _discord; readonly Addons _addons = new Addons(Program.Home);
         public int Busy => _busy; public bool Copying => _copies.Running; public bool Playing => _play.Playing;
 
         static string SetFile => Path.Combine(Program.Home, "settings.json");
@@ -46,11 +46,12 @@ namespace XyraL.Toolbox
         {
             _form = form; _start = file; _web = new Web(Path.Combine(Program.Home, "web")); _set = Read(SetFile); _lib = Read(LibFile); _known = Read(KnownFile); _boot = new Folders(Program.Home);
             Task.Run(() => Media.Trim(ShotCache)); _key = Helper.Key(Path.Combine(Program.Home, "helper.key"));
+            _discord = new Discord((state, who) => Emit("discord", new { state, who }));
             _watch = new Watcher((id, files, why) => Emit("watched", new { id, files, why }));
             _copies = new Copies(Path.Combine(Program.Home, "copies"), () => FtpPort, () => ShellPort, (ip, ct) => Helper.Open(ip, HelperPort, _key, ct), Emit, on => form.StayAwake(on || _play.Playing, _play.Playing));
             _do = new Dictionary<string, Do>
             {
-                ["init"] = (a, ct) => R(new { version = Program.Version, helper = Helper.Version, settings = _set, library = _lib, known = _known, start = _start, folders = new { saves = SaveDir, looks = LookDir, down = DownDir, shots = ShotDir } }),
+                ["init"] = (a, ct) => R(new { version = Program.Version, helper = Helper.Version, settings = _set, library = _lib, known = _known, start = _start, addons = _addons.All(), folders = new { saves = SaveDir, looks = LookDir, down = DownDir, shots = ShotDir } }),
                 ["settings"] = (a, ct) => { _set = (JObject)a["settings"]; Files.WriteAtomic(SetFile, _set.ToString()); return R(true); },
                 ["cancel"] = (a, ct) => { if (_jobs.TryGetValue(S(a, "job"), out var c)) c.Cancel(); return R(true); },
                 ["window"] = (a, ct) =>
@@ -327,6 +328,15 @@ namespace XyraL.Toolbox
                     { if (d.ShowDialog(_form) != DialogResult.OK) return R(false); File.WriteAllText(d.FileName, S(a, "text")); return R(true); }
                 },
 
+                // The status on Discord. The page says what to show, and only when the person turned it on.
+                ["discord"] = (a, ct) => { var id = S(a, "app"); if (id != null && !Regex.IsMatch(id, @"^\d{15,22}$")) throw new UserError("That is not an app ID from Discord. It is a long number."); _discord.Show(id, a["activity"] as JObject); return R(_discord.State); },
+
+                // Add-ons
+                ["addonLook"] = async (a, ct) => { if (S(a, "url") != null) return await _web.Addon(S(a, "url"), ct); var x = await Task.Run(() => _addons.Load(S(a, "path"))); x.Remove("from"); x.Remove("mine"); return x; },
+                ["addonPut"] = (a, ct) => { _addons.Save((JObject)a["addon"]); return R(_addons.All()); },
+                ["addonDrop"] = (a, ct) => { _addons.Drop(S(a, "id")); return R(_addons.All()); },
+                ["addonOut"] = (a, ct) => { _addons.Out(S(a, "id"), S(a, "to")); return R(true); },
+
                 // Watching a file or a folder on this PC
                 ["watch"] = (a, ct) => { var l = a["list"].Select(x => ((string)x["id"], Path.GetFullPath((string)x["path"]))).ToList(); return Task.Run(() => (object)_watch.Set(l)); },
                 ["inside"] = (a, ct) => { var d = S(a, "path"); if (!Directory.Exists(d)) throw new UserError("That folder is not on this PC any more."); return R(Directory.GetFileSystemEntries(d).Where(x => !Path.GetFileName(x).StartsWith(".") && Path.GetFileName(x) != "node_modules").ToArray()); },
@@ -349,13 +359,13 @@ namespace XyraL.Toolbox
                 ["keepSetup"] = (a, ct) =>
                 {
                     using (var d = new SaveFileDialog { FileName = "XyraL Toolbox " + DateTime.Now.ToString("yyyy-MM-dd") + ".json", Filter = "Toolbox backup|*.json" })
-                    { if (d.ShowDialog(_form) != DialogResult.OK) return R(false); File.WriteAllText(d.FileName, new JObject { ["toolbox"] = Program.Version, ["settings"] = _set, ["time"] = _diary.Time() }.ToString()); return R(true); }
+                    { if (d.ShowDialog(_form) != DialogResult.OK) return R(false); File.WriteAllText(d.FileName, new JObject { ["toolbox"] = Program.Version, ["settings"] = _set, ["time"] = _diary.Time(), ["addons"] = _addons.All() }.ToString()); return R(true); }
                 },
                 ["readSetup"] = (a, ct) =>
                 {
                     JObject o; try { o = JObject.Parse(File.ReadAllText(S(a, "path"))); } catch (JsonException) { throw new UserError("That is not a backup of this app."); }
                     if (o["toolbox"] == null || !(o["settings"] is JObject)) throw new UserError("That is not a backup of this app."); if (!B(a, "use")) return R(new { version = (string)o["toolbox"], setups = (o["settings"]["setups"] as JArray)?.Count ?? 0, consoles = (o["settings"]["consoles"] as JArray)?.Count ?? 0 });
-                    File.Copy(SetFile, SetFile + ".before", true); _set = (JObject)o["settings"]; _set.Remove("unlocked"); _set.Remove("watches"); Files.WriteAtomic(SetFile, _set.ToString()); if (o["time"] is JObject t) _diary.SetTime(t); return R(true);
+                    File.Copy(SetFile, SetFile + ".before", true); _set = (JObject)o["settings"]; _set.Remove("unlocked"); _set.Remove("watches"); Files.WriteAtomic(SetFile, _set.ToString()); if (o["time"] is JObject t) _diary.SetTime(t); foreach (var x in (o["addons"] as JArray ?? new JArray()).OfType<JObject>()) try { _addons.Save(x); } catch (UserError) { } return R(true);
                 },
 
                 // Looks
@@ -545,6 +555,6 @@ namespace XyraL.Toolbox
             finally { if (job != null) { _jobs.TryRemove(job, out _); Interlocked.Decrement(ref _busy); } cts.Dispose(); }
         }
 
-        public void Dispose() { _klog?.Dispose(); _shell?.Dispose(); _browse?.Dispose(); _move?.Dispose(); _side?.Dispose(); _pay?.Dispose(); _copies.Dispose(); _play.Dispose(); _watch.Dispose(); _rec?.Dispose(); }
+        public void Dispose() { _discord.Dispose(); _klog?.Dispose(); _shell?.Dispose(); _browse?.Dispose(); _move?.Dispose(); _side?.Dispose(); _pay?.Dispose(); _copies.Dispose(); _play.Dispose(); _watch.Dispose(); _rec?.Dispose(); }
     }
 }
