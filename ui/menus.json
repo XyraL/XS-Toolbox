@@ -1,12 +1,12 @@
 [
  {
   "slug": "xs-gta6-ps5",
-  "name": "GTA 6 Story Mode Menu",
+  "name": "Vexx GTA 6 Mod Menu",
   "short": "GTA 6",
-  "mode": "Story mode",
-  "tagline": "A story mode mod menu with a Vice City look. God mode, cars, weapons, weather, chaos and hundreds of other options, all from the controller.",
+  "mode": "Mod",
+  "tagline": "Vexx is our GTA 6 mod menu. God mode, cars, weapons, money, weather, chaos and hundreds of other options, ten 3D themes, and mods only Vexx has.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
-  "version": "v0.3",
+  "version": "v0.4",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -30,21 +30,21 @@
     ]
    }
   ],
-  "warning": "Story mode and offline only, on your own console. Back up your story save first: some options, such as cash and stats, change things the game saves.",
+  "warning": "Offline only, on your own console. Back up your save first: some options, such as cash and stats, change things the game saves.",
   "steps": [
-   "Back up your story save in the Games tab.",
-   "Open GTA 6 and load all the way into story mode. If another menu is loaded, close the game and open it again first. With a retail (PSN) copy, send kstuff before the menu.",
+   "Back up your save in the Games tab.",
+   "Open GTA 6 and load all the way into the game. If another menu is loaded, close the game and open it again first. With a retail (PSN) copy, send kstuff before the menu.",
    "Press Send. The game then shows which buttons open the menu."
   ],
   "after": "Nothing is installed and your game files are not changed. Send it again each time you start the game.",
   "problems": [
    [
     "\"Already running.\"",
-    "It is loaded. Press R3 + D-pad Right in story mode."
+    "It is loaded. Press R3 + D-pad Right in the game."
    ],
    [
     "\"Story mode did not start. Send the menu again.\"",
-    "Load into story mode, then send the file again."
+    "Load all the way into the game, then send the file again."
    ],
    [
     "\"This copy of the game needs kstuff.\"",
@@ -53,6 +53,10 @@
    [
     "\"The menu could not be loaded. See loader.log.\"",
     "Your game version or copy is probably not supported. The log at /data/xyralscripts/loader.log says why."
+   ],
+   [
+    "You liked the old look more",
+    "Customize > My looks > Use look 3, or Customize > Menu looks > First version."
    ]
   ],
   "controls": [
@@ -115,8 +119,16 @@
   ],
   "contents": [
    [
+    "Vexx",
+    "Vexx Originals, one-tap modes, Chaos Roulette, Race & Stunt Maker, Photo Mode and Performance mode"
+   ],
+   [
+    "Customize",
+    "Themes, headers, colours, fonts, layout, name tag and your own looks"
+   ],
+   [
     "Self",
-    "God mode, health, movement, flying, abilities, forcefield, body and face shape, outfits and other characters"
+    "God mode, health, movement, flying, abilities, forcefield, body and face shape, outfits, other characters and animals"
    ],
    [
     "Stats",
@@ -128,49 +140,65 @@
    ],
    [
     "Vehicle",
-    "Spawn, customize, paint, handling, driving, protection and towing"
-   ],
-   [
-    "Teleport",
-    "The waypoint, many places, hidden maps and your own saved locations"
+    "Spawn, customize, paint, your own license plate, handling, driving, protection and towing"
    ],
    [
     "Weapon",
     "Give weapons, ammo, aimbot, special bullets and fun guns"
    ],
    [
-    "World",
-    "Weather, time, gravity, traffic, chaos and zombies"
+    "Teleport",
+    "The waypoint, many places, hidden maps and your own saved locations"
    ],
    [
-    "Object Spooner",
-    "Place objects, people and animals"
+    "World",
+    "Weather, time, gravity, traffic, chaos and zombies, smoke and other effects"
    ],
    [
     "Bodyguard",
     "Guards with formations and weapons, attackers and pets"
    ],
    [
-    "Animations and particles",
-    "Play animations and effects"
+    "Object Spooner",
+    "Place objects, people and animals"
    ],
    [
-    "Misc",
-    "HUD, camera and screen effects"
+    "Animations",
+    "Play animations"
+   ],
+   [
+    "HUD & Camera",
+    "The map, the frame rate on the screen, ESP, camera and screen effects"
+   ],
+   [
+    "Missions & Radio",
+    "Missions, help with button scenes, the radio and your own music"
    ],
    [
     "Settings",
-    "Themes, fonts, size, position, hotkeys, the quick wheel and the buttons that open the menu"
+    "Hotkeys, the quick wheel, all active mods in one list, and the buttons that open the menu"
    ]
   ],
   "highlights": [
    [
+    "Vexx Originals",
+    "Mods only Vexx has: Speed Bomb, Heat Check, Drift Points, Repo Man, Ride Swap, Midas Touch and Money Rain."
+   ],
+   [
+    "30 themes",
+    "The first ten have a 3D header of their own: Iced Out, Chrome Sunset, Neon Sign, Deep Freeze, Redline and more."
+   ],
+   [
+    "Customize page",
+    "Header, colours, fonts, layout, moving themes, a name tag and three looks of your own, all in one place."
+   ],
+   [
     "One-tap modes",
-    "Untouchable, Gun show, Street racer and Superhero each switch on several mods at once."
+    "Untouchable, Gun show, Street racer, Superhero, Ghost and Stunt driver. My mode keeps the mods you like."
    ],
    [
     "Chaos Roulette",
-    "A countdown on the screen, then something random: a free car, fireworks, flying cars, three stars. Or make your own list."
+    "A countdown on the screen, then something random: a free car, fireworks, cash rain, three stars. Or make your own list."
    ],
    [
     "Race & Stunt Maker",
@@ -181,12 +209,8 @@
     "The world stands still while you fly around with a camera: zoom, tilt, filters and cinema bars."
    ],
    [
-    "Six menu looks",
-    "Vice Dock, Neon Night, Stealth, Two panels, One panel and First version, in one press."
-   ],
-   [
-    "Live themes",
-    "Menu colours that move: Vice sunset, RGB, Pulse and Police."
+    "Performance mode",
+    "Fewer cars and people, no blur or glow, and the frame rate on the screen."
    ]
   ],
   "credits": [
@@ -197,7 +221,7 @@
    ],
    [
     "XyraLScripts",
-    "The look, the themes and the XyraL Menu",
+    "The look, the themes and the Vexx mods",
     ""
    ]
   ],
