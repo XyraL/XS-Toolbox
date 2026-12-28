@@ -1,4 +1,4 @@
-<h1 align="center">XyraL Toolbox</h1>
+<h1 align="center">XyraL Toolbox: PS5 payload sender and jailbreak tool for PC</h1>
 
 <p align="center">One Windows app for your jailbroken <strong>PS5</strong>. Play it on your PC, manage your payloads, send mod menus, copy files and saves, and see how your console is doing.</p>
 
@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/XyraL/XS-Toolbox/releases">Download</a> &nbsp;·&nbsp;
+  <a href="https://xyralscripts.dev/xs-toolbox">Website</a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="#whats-in-it">What's in it</a> &nbsp;·&nbsp;
   <a href="#problems">Problems</a> &nbsp;·&nbsp;
