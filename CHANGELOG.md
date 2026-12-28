@@ -17,7 +17,8 @@
 
 ## v1.2.1
 
-- The Discord status shows up right away, also for games on discs and drives
+- The Discord status works without an app ID of your own
+- The app finds the running game through the shell or the file server. v1.2.0 and older could miss it
 - Microsoft Defender started to block this version as `Wacatac.C!ml` on 2026-12-27. It is a false alarm, see the notes of v1.3.0. Use v1.3.0 instead
 
 ## v1.2.0
