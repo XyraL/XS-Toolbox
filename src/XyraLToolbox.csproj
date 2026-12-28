@@ -8,7 +8,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>XyraL-Toolbox</AssemblyName>
     <RootNamespace>XyraL.Toolbox</RootNamespace>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
     <Company>XyraLScripts</Company>
     <Product>XyraL Toolbox</Product>
     <AssemblyTitle>XyraL Toolbox</AssemblyTitle>

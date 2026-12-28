@@ -1,5 +1,5 @@
 // The parts every tab uses: talking to the app, building elements, messages, dialogs and jobs.
-export const S = { settings: {}, lib: {}, status: null, catalog: [], index: new Map(), menus: [], addons: [], rel: {}, games: new Map(), output: [], known: {}, boot: null, jobs: new Map(), folders: {}, version: '' };
+export const S = { settings: {}, lib: {}, status: null, catalog: [], shared: null, index: new Map(), menus: [], addons: [], rel: {}, games: new Map(), output: [], known: {}, boot: null, jobs: new Map(), folders: {}, version: '' };
 
 let n = 0; const waiting = new Map(), hears = {};
 const host = window.chrome?.webview;
@@ -43,6 +43,7 @@ export function h(tag, p, ...kids) {
 }
 
 const I = {
+  community: 'M9 4a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2.500 20v-1.500a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M15.500 4.400a3.500 3.500 0 0 1 0 6.200M18 13.900a5 5 0 0 1 3.500 4.700V20', heart: 'M12 20 4.500 12.700A4.700 4.700 0 1 1 12 7.100a4.700 4.700 0 1 1 7.500 5.600z',
   temp: 'M10 13.500V5a2 2 0 0 1 4 0v8.500a4.500 4.500 0 1 1-4 0zM12 9v8', layers: 'm12 4 9 5-9 5-9-5zM3 14l9 5 9-5', bubble: 'M4 5h16v11h-8l-5 4v-4H4z', live: 'M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14', shield: 'M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM12 8v5M12 16h.01',
   sound: 'M4 9h4l5-4v14l-5-4H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', rec: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', small: 'M3 5h18v14H3zM12 12h7v5h-7z',
   addons: 'M9 4a2 2 0 1 1 4 0v2h5v5h-2a2 2 0 1 0 0 4h2v5H5v-5h2a2 2 0 1 0 0-4H5V6h4z',

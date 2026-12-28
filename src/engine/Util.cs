@@ -90,6 +90,16 @@ namespace XyraL.Toolbox.Engine
             return s.Length > 150 ? s.Substring(0, 110) + s.Substring(s.Length - 40) : s;
         }
 
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sec, uint how, uint flags, IntPtr t);
+
+        /// <summary>Marks a file as one from the internet. A drive that cannot keep the mark, like most USB sticks, is left as it is.</summary>
+        public static void FromTheWeb(string path, string repo)
+        {
+            using (var h = CreateFileW(path + ":Zone.Identifier", 0x40000000, 0, IntPtr.Zero, 2, 0x80, IntPtr.Zero))
+                if (!h.IsInvalid) using (var s = new FileStream(h, FileAccess.Write)) { var b = Encoding.ASCII.GetBytes("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://github.com/" + repo + "\r\n"); s.Write(b, 0, b.Length); }
+        }
+
         public static void WriteAtomic(string path, string text)
         {
             var tmp = path + ".tmp";

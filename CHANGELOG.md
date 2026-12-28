@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.3.0
+
+### Community
+
+- **A new tab with everything members shared on [xyralscripts.dev](https://xyralscripts.dev/community)** and XyraL approved
+- One button downloads it and sends it to your PS5, installs a `.pkg`, or adds a theme to the app. Other files are saved on your PC
+- Shows if it is made for your firmware, if XyraL tried it, and how many people it worked for on which firmware
+- Search, sort, and pick a type or only what fits your firmware. `Ctrl+K` finds uploads too
+- A file is only kept when it is the one that was approved
+- Tells you when an upload you downloaded has an update
+
+### Changed
+
+- The public list in **Payloads** was called community list. It is now called **Public list**
+
+## v1.2.1
+
+- The Discord status shows up right away, also for games on discs and drives
+- Microsoft Defender started to block this version as `Wacatac.C!ml` on 2026-12-27. It is a false alarm, see the notes of v1.3.0. Use v1.3.0 instead
+
+## v1.2.0
+
+- **Your own themes**, with your colours and a background picture
+- **Add-ons:** themes, payload lists and menus in one file
+- **Discord status** with the game that runs on your PS5
+- The GTA 6 menu is accepted on V2 and V3, firmware 14.40 to 14.42
+
 ## v1.1.0
 
 ### Remote play, built in

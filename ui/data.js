@@ -2,7 +2,7 @@
 import { S, call, tell, toast, run, save } from './core.js';
 import { send, firmware } from './console.js';
 
-export const GROUPS = { start: 'Start here', jb: 'Jailbreak helpers', look: 'Home screen', speed: 'Speed and cooling', play: 'Play', files: 'Files and saves', media: 'Media', mine: 'Added by you', all: 'Community list' };
+export const GROUPS = { start: 'Start here', jb: 'Jailbreak helpers', look: 'Home screen', speed: 'Speed and cooling', play: 'Play', files: 'Files and saves', media: 'Media', comm: 'From the community', mine: 'Added by you', all: 'Public list' };
 
 /** Our own list, with the version and address from where each one is published. */
 export function item(c) {
@@ -15,7 +15,16 @@ export const mine = () => (S.settings.repos ?? []).map(r => item({ ...r, group: 
 export const added = () => S.addons.flatMap(a => (a.payloads ?? []).map(p => ({ ...item({ ...p, id: p.key }), group: 'add:' + a.id, by: a.by, addon: a.name })));
 export const mergeMenus = (l = S.menus.filter(m => !m.addon)) => { S.menus = [...l, ...S.addons.flatMap(a => (a.menus ?? []).map(m => ({ ...m, addon: a.name, addonBy: a.by })))]; };
 export const community = () => [...S.index.values()].filter(x => !S.catalog.some(c => c.id === x.id)).map(x => ({ id: x.id, group: 'all', name: x.name, desc: x.description || 'No description.', by: x.author, version: x.version, url: x.url, file: x.filename, sha256: x.checksum, date: x.last_update, source: x.source }));
-export const allItems = () => [...S.menus.map(menuItem), ...S.catalog.map(item), ...mine(), ...added(), ...community().filter(c => S.lib[c.id])];
+
+export const SITE = 'https://xyralscripts.dev';
+/** What a loader on the PS5 can take. */
+export const runs = x => ['elf', 'bin'].includes(x?.type);
+/** What members shared on the website and XyraL approved. One that was downloaded stands with the other payloads too. */
+export const shared = () => (S.shared?.items ?? []).map(i => ({ id: 'c-' + i.id, comm: i.id, group: 'comm', name: i.name, desc: i.summary, by: i.by, version: i.tag, date: i.at, source: `${SITE}/c/${i.id}`, share: i }));
+export async function loadShared(force) {
+  try { S.shared = await call('community', { force }); S.sharedBad = null; } catch (e) { S.sharedBad = e.message; if (force) { tell('shared'); throw e; } } tell('shared');
+}
+export const allItems = () => [...S.menus.map(menuItem), ...S.catalog.map(item), ...mine(), ...added(), ...shared().filter(c => runs(S.lib[c.id])), ...community().filter(c => S.lib[c.id])];
 export const byId = id => allItems().find(x => x.id === id) ?? community().find(x => x.id === id);
 
 // A newer version of this app. It only says so: the download is on the release page.
@@ -46,6 +55,7 @@ export async function refresh(force) {
   const r = await Promise.allSettled([
     call('catalog', { force }).then(l => { S.index = new Map(l.map(x => [x.id, x])); }),
     lookForApp(force),
+    loadShared(force).catch(() => { }), // the website being away is no reason to stop the rest
     call('menus', { force }).then(l => { if (Array.isArray(l) && l.length && l.every(m => m.slug && m.titleId && Array.isArray(m.steps))) mergeMenus(l); return ask(ofMenus()); }),
     ask(repos)]);
   last = Date.now(); learn(); tell('index');

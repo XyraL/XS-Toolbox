@@ -20,7 +20,7 @@ namespace XyraL.Toolbox.Engine
     {
         const string Index = "https://raw.githubusercontent.com/lucaszhongsj/ps5-payloads-atlas/main/payloads.json";
         const string Menus = "https://raw.githubusercontent.com/XyraL/XS-Toolbox/main/ui/menus.json";
-        readonly HttpClient _h; readonly string _cache, _test;
+        readonly HttpClient _h, _still; readonly string _cache, _test;
 
         public Web(string cache)
         {
@@ -28,7 +28,8 @@ namespace XyraL.Toolbox.Engine
             _cache = cache; Directory.CreateDirectory(cache);
             _test = Environment.GetEnvironmentVariable("XYRAL_TOOLBOX_WEB"); if (_test == "") _test = null; // tests answer for the internet from this address
             _h = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate }) { Timeout = Timeout.InfiniteTimeSpan };
-            _h.DefaultRequestHeaders.UserAgent.ParseAdd("XyraL-Toolbox");
+            _still = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(25) }; // says where an address leads, without going there
+            foreach (var h in new[] { _h, _still }) h.DefaultRequestHeaders.UserAgent.ParseAdd("XyraL-Toolbox");
         }
 
         Uri Where(string url)
@@ -38,7 +39,7 @@ namespace XyraL.Toolbox.Engine
         }
 
         /// <summary>Reads JSON, asking only for changes. Offline, the last good answer is used.</summary>
-        async Task<JToken> Json(string key, string url, TimeSpan fresh, bool force, CancellationToken ct)
+        internal async Task<JToken> Json(string key, string url, TimeSpan fresh, bool force, CancellationToken ct)
         {
             var file = Path.Combine(_cache, Files.SafeName(key) + ".json"); JObject old = null;
             try { if (File.Exists(file)) old = JObject.Parse(File.ReadAllText(file)); } catch (Exception e) when (e is IOException || e is JsonException) { }
@@ -54,8 +55,8 @@ namespace XyraL.Toolbox.Engine
                     {
                         if (r.StatusCode == HttpStatusCode.NotModified && old != null) { File.SetLastWriteTimeUtc(file, DateTime.UtcNow); return old["body"]; }
                         if (r.StatusCode == HttpStatusCode.NotFound) return null;
-                        if ((int)r.StatusCode == 403 || (int)r.StatusCode == 429) { if (old != null) return old["body"]; throw new UserError("GitHub is asking this PC to slow down. Try again in an hour."); }
-                        if (!r.IsSuccessStatusCode) { if (old != null) return old["body"]; throw new UserError($"{Where(url).Host} answered with error {(int)r.StatusCode}. Try again later."); }
+                        if ((int)r.StatusCode == 403 || (int)r.StatusCode == 429) { if (old != null) return old["body"]; throw new UserError(url.Contains("github") ? "GitHub is asking this PC to slow down. Try again in an hour." : $"{new Uri(url).Host} is busy right now. Try again in a few minutes."); }
+                        if (!r.IsSuccessStatusCode) { if (old != null) return old["body"]; throw new UserError($"{new Uri(url).Host} answered with error {(int)r.StatusCode}. Try again later."); }
                         var body = JToken.Parse(await r.Content.ReadAsStringAsync().ConfigureAwait(false));
                         Files.WriteAtomic(file, new JObject { ["etag"] = r.Headers.ETag?.ToString(), ["body"] = body }.ToString(Formatting.None));
                         return body;
@@ -131,8 +132,34 @@ namespace XyraL.Toolbox.Engine
             return (string)l?.FirstOrDefault(r => (r["assets"] as JArray ?? new JArray()).Any(x => (string)x["digest"] == "sha256:" + sha))?["tag_name"];
         }
 
+        /// <summary>Where an address leads to, as it is written there. Null when it leads nowhere.</summary>
+        internal async Task<string> Ask(string url, CancellationToken ct)
+        {
+            try { using (var r = await _still.GetAsync(Where(url), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false)) return (int)r.StatusCode / 100 == 3 ? r.Headers.Location?.OriginalString : null; }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException) { ct.ThrowIfCancellationRequested(); throw new UserError(new Uri(url).Host + " could not be reached. Try again."); }
+        }
+
+        /// <summary>A small file, or null when it is not there or too big.</summary>
+        internal async Task<byte[]> Bytes(string url, int most, CancellationToken ct)
+        {
+            try
+            {
+                using (var t = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    t.CancelAfter(25000);
+                    using (var r = await _h.GetAsync(Where(url), HttpCompletionOption.ResponseHeadersRead, t.Token).ConfigureAwait(false))
+                    {
+                        if (!r.IsSuccessStatusCode || r.Content.Headers.ContentLength > most) return null;
+                        using (var s = await r.Content.ReadAsStreamAsync().ConfigureAwait(false)) using (var o = new MemoryStream())
+                        { var b = new byte[65536]; int n; while ((n = await s.ReadAsync(b, 0, b.Length, t.Token).ConfigureAwait(false)) > 0) { o.Write(b, 0, n); if (o.Length > most) return null; } return o.ToArray(); }
+                    }
+                }
+            }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException) { return null; }
+        }
+
         /// <summary>Downloads to a file, and keeps it only when its fingerprint is the published one.</summary>
-        public async Task<string> Download(string url, string file, string sha256, Action<long, long> progress, CancellationToken ct)
+        public async Task<string> Download(string url, string file, string sha256, Action<long, long> progress, CancellationToken ct, long most = 400_000_000)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)); var tmp = file + ".part";
             try
@@ -141,7 +168,7 @@ namespace XyraL.Toolbox.Engine
                 {
                     if (!r.IsSuccessStatusCode) throw new UserError(r.StatusCode == HttpStatusCode.NotFound ? "That version is not online any more. Check for updates and try again." : $"The download failed with error {(int)r.StatusCode}.");
                     long total = r.Content.Headers.ContentLength ?? 0, at = 0;
-                    if (total > 400_000_000) throw new UserError("That file is far too big for a payload, so it was not downloaded.");
+                    if (total > most) throw new UserError("That file is far too big, so it was not downloaded.");
                     using (var s = await r.Content.ReadAsStreamAsync().ConfigureAwait(false)) using (var o = File.Create(tmp))
                     {
                         var b = new byte[131072];
@@ -151,7 +178,7 @@ namespace XyraL.Toolbox.Engine
                             if (await Task.WhenAny(rd, Task.Delay(30000, ct)).ConfigureAwait(false) != rd) { ct.ThrowIfCancellationRequested(); throw new UserError("The download stopped halfway. Try again."); }
                             int n = await rd.ConfigureAwait(false); if (n == 0) break;
                             o.Write(b, 0, n); progress(at += n, total);
-                            if (at > 400_000_000) throw new UserError("That file is far too big for a payload, so it was not kept.");
+                            if (at > most) throw new UserError("That file is far too big, so it was not kept.");
                         }
                     }
                     if (total > 0 && at != total) throw new UserError("The download was cut off. Try again.");

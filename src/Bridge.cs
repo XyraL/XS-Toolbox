@@ -21,7 +21,7 @@ namespace XyraL.Toolbox
         delegate Task<object> Do(JObject a, CancellationToken ct);
         readonly Dictionary<string, Do> _do; readonly MainForm _form; readonly string _start;
         readonly ConcurrentDictionary<string, CancellationTokenSource> _jobs = new ConcurrentDictionary<string, CancellationTokenSource>();
-        readonly Web _web; JObject _set, _lib; Ftp _browse, _move, _side; string _ftpAt; LineStream _klog, _shell; readonly Copies _copies;
+        readonly Web _web; readonly Community _community; JObject _set, _lib; Ftp _browse, _move, _side; string _ftpAt; LineStream _klog, _shell; readonly Copies _copies;
         readonly Folders _boot; Ftp _pay; JObject _known; readonly object _lock = new object(); int _busy; readonly byte[] _key; readonly Running _running = new Running(); readonly Diary _diary = new Diary(Program.Home, Path.Combine(Program.Docs, "Crash reports")); readonly Watcher _watch; FileStream _rec; readonly Play _play = new Play(Program.Home); readonly Discord _discord; readonly Addons _addons = new Addons(Program.Home);
         public int Busy => _busy; public bool Copying => _copies.Running; public bool Playing => _play.Playing;
 
@@ -31,6 +31,8 @@ namespace XyraL.Toolbox
         static string SaveDir => Path.Combine(Program.Docs, "Save backups");
         static string LookDir => Path.Combine(Program.Docs, "Looks");
         static string ShotCache => Path.Combine(Program.Home, "shots");
+        static string PicDir => Path.Combine(Program.Home, "pics");
+        static string SharedDir => Path.Combine(Program.Docs, "From the community");
         static string ShotDir => Path.Combine(DownDir, "Captures");
         static string ListDir => Path.Combine(Program.Docs, "Start-up lists");
         static string KnownFile => Path.Combine(Program.Home, "known.json");
@@ -44,8 +46,8 @@ namespace XyraL.Toolbox
 
         public Bridge(MainForm form, string file)
         {
-            _form = form; _start = file; _web = new Web(Path.Combine(Program.Home, "web")); _set = Read(SetFile); _lib = Read(LibFile); _known = Read(KnownFile); _boot = new Folders(Program.Home);
-            Task.Run(() => Media.Trim(ShotCache)); _key = Helper.Key(Path.Combine(Program.Home, "helper.key"));
+            _form = form; _start = file; _web = new Web(Path.Combine(Program.Home, "web")); _community = new Community(_web, PicDir); _set = Read(SetFile); _lib = Read(LibFile); _known = Read(KnownFile); _boot = new Folders(Program.Home);
+            Task.Run(() => { Media.Trim(ShotCache); Media.Trim(PicDir); }); _key = Helper.Key(Path.Combine(Program.Home, "helper.key"));
             _discord = new Discord((state, who) => Emit("discord", new { state, who }));
             _watch = new Watcher((id, files, why) => Emit("watched", new { id, files, why }));
             _copies = new Copies(Path.Combine(Program.Home, "copies"), () => FtpPort, () => ShellPort, (ip, ct) => Helper.Open(ip, HelperPort, _key, ct), Emit, on => form.StayAwake(on || _play.Playing, _play.Playing));
@@ -109,6 +111,10 @@ namespace XyraL.Toolbox
                 ["menus"] = async (a, ct) => await _web.MenuList(B(a, "force"), ct),
                 ["release"] = async (a, ct) => await _web.Release(S(a, "repo"), S(a, "pattern"), B(a, "force"), ct),
                 ["get"] = Get,
+                ["community"] = async (a, ct) => await _community.All(B(a, "force"), ct),
+                ["communityItem"] = async (a, ct) => await _community.One((long)a["id"], B(a, "force"), ct),
+                ["communityPic"] = async (a, ct) => await _community.Picked(S(a, "id"), ct),
+                ["communityGet"] = GetShared,
                 ["forget"] = (a, ct) =>
                 {
                     var id = S(a, "id"); if (_lib[id] == null) return R(_lib);
@@ -476,6 +482,26 @@ namespace XyraL.Toolbox
                 if (old != null && old != file && Path.GetFullPath(old).StartsWith(Path.GetFullPath(PayloadDir))) try { File.Delete(old); } catch (IOException) { }
             }
             return _lib;
+        }
+
+        /// <summary>Downloads something from the community. Payloads go to the other payloads, and the rest into a folder where the person finds it.</summary>
+        async Task<object> GetShared(JObject a, CancellationToken ct)
+        {
+            var id = (long)a["id"]; var key = "c-" + id; string file = null;
+            var (c, sha) = await _community.Get(id, x =>
+            {
+                var name = Files.SafeName((string)x["file"]); var type = (string)x["type"];
+                return file = type == "elf" || type == "bin" ? Path.Combine(PayloadDir, key, Files.SafeName((string)x["tag"]), name) : Path.Combine(SharedDir, Files.SafeName((string)x["name"] + " " + (string)x["tag"]), name);
+            }, P(a), ct);
+            if (file.StartsWith(SharedDir)) Files.FromTheWeb(file, (string)c["repo"]); // so Windows warns before it opens a program, as it does for a browser's download
+            lock (_lock)
+            {
+                var old = (string)_lib[key]?["path"];
+                _lib[key] = new JObject { ["name"] = c["name"], ["version"] = c["tag"], ["path"] = file, ["sha256"] = sha, ["checked"] = c["sha256"].Type != JTokenType.Null, ["date"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["type"] = c["type"] };
+                Files.WriteAtomic(LibFile, _lib.ToString());
+                if (old != null && old != file && Path.GetFullPath(old).StartsWith(Path.GetFullPath(PayloadDir))) try { File.Delete(old); } catch (IOException) { }
+            }
+            return new JObject { ["library"] = _lib, ["path"] = file, ["item"] = c };
         }
 
         async Task<object> Remove(JObject a, CancellationToken ct)

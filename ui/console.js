@@ -5,7 +5,10 @@ import { byId } from './data.js';
 
 export const firmware = () => S.status?.firmware ?? S.settings.consoles?.find(c => c.ip === S.settings.ip)?.firmware ?? null;
 /** Why a build does not fit the firmware, or null. */
-export const warnFw = it => { const f = firmware()?.split('.')[0]; if (!f) return null; return it.fw && it.fw !== f ? `This build is for firmware ${it.fw}.xx, and yours is ${firmware()}.` : it.notfw === f ? `This build is not for firmware ${f}.xx. Take the ${f}.xx one.` : null; };
+export const warnFw = it => { if (it.share) return fwNote(it.share); const f = firmware()?.split('.')[0]; if (!f) return null; return it.fw && it.fw !== f ? `This build is for firmware ${it.fw}.xx, and yours is ${firmware()}.` : it.notfw === f ? `This build is not for firmware ${f}.xx. Take the ${f}.xx one.` : null; };
+const num = v => v.split('.').reduce((a, b) => a * 100 + +b, 0);
+/** Why something from the community does not fit the firmware, or null. */
+export const fwNote = i => { const f = firmware(); if (!f || !/^\d+\.\d+$/.test(f) || !i.fwFrom && !i.fwTo) return null; const low = i.fwFrom && num(f) < num(i.fwFrom), high = i.fwTo && num(f) > num(i.fwTo); return low || high ? `Your firmware is ${f}. It is made for ${i.fwFrom && i.fwTo ? i.fwFrom === i.fwTo ? i.fwFrom : `${i.fwFrom} to ${i.fwTo}` : i.fwFrom ? `${i.fwFrom} and up` : `${i.fwTo} and lower`}.` : null; };
 export const name = () => S.status?.name ?? S.settings.consoles?.find(c => c.ip === S.settings.ip)?.name ?? 'PS5';
 export const port = k => S.settings.ports?.[k] ?? { loader: 9021, ftp: 2121, klog: 3232, shell: 2323 }[k];
 
@@ -55,8 +58,9 @@ export function pickConsole() {
 /** Where it answers. The three helpers follow the ports in the settings. */
 export const portOf = it => ({ ftpsrv: port('ftp'), klogsrv: port('klog'), shsrv: port('shell') })[it.id] ?? it.port;
 export const have = it => S.lib[it.id];
-export const stale = it => !!(have(it) && it.version && have(it).version !== it.version);
+export const stale = it => it.sha256 && it.comm ? !!have(it) && have(it).sha256 !== it.sha256 : !!(have(it) && it.version && have(it).version !== it.version);
 export async function download(it) {
+  if (it.comm) { const r = await job(`Downloading ${it.name}`, 'communityGet', { id: it.comm }); S.lib = r.library; tell('lib'); return r; } // the engine asks the website which file was approved
   // Whatever button was pressed, the first download from an add-on asks. After that it is on the list of what this person uses.
   if (it.addon && !have(it) && !await confirm(`Download ${it.name}?`, `It comes from the add-on ${it.addon} by ${it.by}, and from the project ${it.source?.replace('https://github.com/', '')}. Nobody at XyraLScripts has tried it. It gets full control of your PS5, like every payload.`, 'Download it')) throw Object.assign(new Error('Not downloaded.'), { stopped: true });
   if (!it.url) throw new Error(`There is no download for ${it.name} right now. Check for updates and try again.`);

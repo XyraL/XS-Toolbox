@@ -1,8 +1,9 @@
 import { fill, S, call, on, tell, h, icon, run, toast, set, dialog } from './core.js';
 import { check, pickConsole, firmware, name, send, stale } from './console.js';
-import { allItems, refresh, menuTick, current, mergeMenus } from './data.js';
+import { allItems, refresh, menuTick, current, mergeMenus, shared } from './data.js';
 import home, { hero } from './home.js';
 import menus from './menus.js';
+import community from './community.js';
 import payloads from './payloads.js';
 import sendTab, { addFiles } from './send.js';
 import files, { uploadHere } from './files.js';
@@ -22,7 +23,7 @@ import { addFiles as addAddons } from './addons.js';
 import { tellDiscord } from './discord.js';
 import { start as startCopies } from './copies.js';
 
-const NAV = [['', [home]], ['Play', [games, captures]], ['Mods', [menus, payloads, sendTab]], ['Your PS5', [files, looks, logs, tools]], ['', [settings]]], TABS = NAV.flatMap(([, l]) => l);
+const NAV = [['', [home]], ['Play', [games, captures]], ['Mods', [menus, community, payloads, sendTab]], ['Your PS5', [files, looks, logs, tools]], ['', [settings]]], TABS = NAV.flatMap(([, l]) => l);
 const main = document.getElementById('main'), bar = document.getElementById('tabs'); let now, leave;
 
 export function go(id, arg, more) {
@@ -65,8 +66,9 @@ function drawHead() {
   fill(chip, h('i.lamp'), h('span', h('b', S.settings.ip ? name() : 'No PS5 yet'), h('small', line)));
   const el = document.getElementById('hero'); if (el) hero(el);
   const up = new Set([...allItems().filter(stale).map(i => i.id), ...updates().map(u => u.x.key ?? u.x.path)]).size, c = bar.querySelector('[data-id=payloads] .count'); c.textContent = up || ''; c.title = up ? `${up} updates` : '';
+  const seen = S.settings.sharedSeen, nw = seen == null ? 0 : shared().filter(x => x.share.at > seen).length, d = bar.querySelector('[data-id=community] .count'); d.textContent = nw || ''; d.title = nw ? `${nw} new` : '';
 }
-['status', 'lib', 'index', 'console', 'armed', 'menu', 'boot'].forEach(e => on(e, drawHead));
+['status', 'lib', 'index', 'shared', 'shared-seen', 'console', 'armed', 'menu', 'boot'].forEach(e => on(e, drawHead));
 on('status', menuTick);
 
 document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => call('window', { do: b.dataset.win }));
@@ -101,7 +103,7 @@ const j = async f => (await fetch(f)).json(); [S.catalog, S.menus] = await Promi
 drawHead(); go('home');
 if (/\.xyral$/i.test(i.start ?? '')) run(() => addAddons([i.start])); else if (i.start) { go('send'); run(() => addFiles([i.start])); }
 // After an update, once: what is new. A first start has nothing to compare with.
-const NEWS = ['Discord status: your profile can show the game that runs on your PS5. Turn it on in Settings. You no longer need an app ID', 'Make your own theme, with your colours and your picture', 'Add-ons: share themes and payload lists as one small file, or add one that somebody else made'];
+const NEWS = ['Community: everything members shared on xyralscripts.dev and XyraL approved, with one button to send it to your PS5', 'Discord status: your profile can show the game that runs on your PS5. Turn it on in Settings. You no longer need an app ID', 'Make your own theme, with your colours and your picture', 'Add-ons: share themes and payload lists as one small file, or add one that somebody else made'];
 if (S.settings.seen !== S.version) { const old = S.settings.seen || S.settings.ip; run(() => set({ seen: S.version })); if (old) toast(`XyraL Toolbox is now on ${S.version}.`, 'ok', ['What’s new', () => dialog(`New in ${S.version}`, h('ul.news', NEWS.map(t => h('li', t))), [['Close', true, 'main']])]); }
 run(tellDiscord); run(startCopies); run(check); if (S.settings.watches?.length) run(arm); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
 document.body.classList.add('awake');

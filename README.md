@@ -46,7 +46,8 @@ Payloads stay loaded until the PS5 restarts, so do step 4 again after each jailb
 | **Home** | Shows if your PS5 is on, which game is running, storage and temperatures, what takes the room, and what to do next. Wakes the PS5 from rest mode once this PC is linked. With the XyraL Helper also the fan, restart and power off |
 | **Remote play** | Your PS5's picture and sound in the app, with a controller, the keyboard or the mouse. Nothing else to install. See [Remote play](#remote-play) |
 | **Mod menus** | The XyraLScripts menus for GTA 6, Black Ops II and Black Ops III. Checks your firmware and game version first, and can send the GTA 6 menu when the game starts. |
-| **Payloads** | 40 picked payloads and the community list, from their makers' own pages. One click downloads, updates or sends them. **On your PS5** shows the ones that stay on the console, with versions, updates and what runs now. **Start-up** changes what starts by itself after the jailbreak. |
+| **Community** | What members shared on [xyralscripts.dev](https://xyralscripts.dev/community) and XyraL approved. Search it, see if it fits your firmware and if it worked for others, then send or install it with one button |
+| **Payloads** | 40 picked payloads and a public list, from their makers' own pages. One click downloads, updates or sends them. **On your PS5** shows the ones that stay on the console, with versions, updates and what runs now. **Start-up** changes what starts by itself after the jailbreak. |
 | **Send** | Drop any `.elf` or `.bin` and send it. Setups send several in a row. |
 | **Files** | Browse and search the PS5, copy files both ways with pause and continue, look at pictures, edit text files, move, rename and delete. With the XyraL Helper also copy between drives and unpack `.zip` files |
 | **Games** | Your installed games with their versions and sizes. Start and close them, install `.pkg` files, also ones that come in pieces, with a check that they fit your game, and keep copies of saves on your PC, by hand or each time you close a game |
@@ -88,6 +89,7 @@ Open **Settings > Discord status** and turn on **Show the game I play on my PS5*
 - **Files is careful by default.** You can only change things in `/data`, on USB and on extended storage. The rest is look and copy only, unless you turn that off in Settings.
 - **Saves stay locked to your console.** A copy only works on the same PS5 with the same user. Before a save is put back, the one on the PS5 is copied to your PC first.
 - **Downloads are checked** against the fingerprint their maker published, when there is one.
+- **Community uploads are made by members.** XyraL looks at each one before it goes online, but has not tried them all. It says so on the ones that were tried. The app only keeps a file when it is the one that was approved, and it never opens Windows programs for you.
 - **Nothing about you or your PS5 is sent to anyone.** The app only talks to your PS5 and to the sites it downloads from. If you turn on Discord status, it also tells the Discord app on your PC which game runs.
 - **Add-ons are never code**, only text, colours and pictures. XyraLScripts doesn't check them, so only add payload lists by people you trust.
 - **Offline is safer.** Modding online can get your account or console banned.

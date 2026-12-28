@@ -1,7 +1,7 @@
 // Ctrl+K: type a few letters, go anywhere or do anything.
 import { fill, S, call, tell, h, icon, run } from './core.js';
 import { send, check, pickConsole } from './console.js';
-import { allItems, refresh } from './data.js';
+import { allItems, refresh, shared } from './data.js';
 import { trySend } from './menus.js';
 import { startGame, closeGame, rest } from './play.js';
 import { runSetup } from './send.js';
@@ -18,6 +18,7 @@ const things = () => [
   ...[...S.games.values()].filter(g => !g.partial).flatMap(g => [{ icon: 'play', name: g.title, what: 'Start game', go: () => startGame(g.id, g.title) }, { icon: 'games', name: g.title, what: 'Game page', go: () => tell('go', ['games', g.id]) }]),
   ...(S.settings.setups ?? []).map(x => ({ icon: 'send', name: x.name, what: 'Run setup', go: () => runSetup(x) })),
   ...allItems().filter(i => !i.menu).map(i => ({ icon: 'payloads', name: i.name, what: 'Send payload', go: () => send(i) })),
+  ...shared().map(c => ({ icon: 'community', name: c.name, what: 'Community', go: () => tell('go', ['community', c.comm]) })),
   ...[['Data', '/data'], ['Homebrew', '/data/homebrew'], ['USB and storage', '/mnt'], ...(S.settings.pins ?? []).map(p => [p.split('/').pop(), p])].map(([n, p]) => ({ icon: 'folder', name: n, what: p, go: () => tell('go', ['files', p]) })),
   ...allTools().map(t => ({ icon: t.icon, name: t.name, what: 'Tool', go: () => openTool(t) })), { icon: 'moon', name: 'Rest mode', what: 'PS5', go: rest }, { icon: 'refresh', name: 'Restart the PS5', what: 'PS5', go: () => power('restart') }, { icon: 'power', name: 'Turn the PS5 off', what: 'PS5', go: () => power('off') }, ...(ready() && !old() ? [] : [{ icon: 'play', name: 'XyraL Helper', what: 'Start on the PS5', go: startHelper }]), { icon: 'refresh', name: 'Check for updates', what: 'App', go: () => refresh(true) }, { icon: 'refresh', name: 'Look for my PS5 again', what: 'PS5', go: check }, { icon: 'home', name: 'Change PS5', what: 'PS5', go: pickConsole }, { icon: 'down', name: 'Copies', what: 'Show the list', go: () => showCopies(true) }, { icon: 'folder', name: 'Save backups', what: 'Folder on this PC', go: () => call('folder', { which: 'saves' }) }];
 

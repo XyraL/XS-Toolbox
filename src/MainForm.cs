@@ -104,7 +104,7 @@ namespace XyraL.Toolbox
         /// <summary>The window only ever sees files from inside the app and the saved game icons. It has no way to the internet itself.</summary>
         void Serve(object o, CoreWebView2WebResourceRequestedEventArgs e)
         {
-            byte[] b = null; var u = new Uri(e.Request.Uri); var path = Uri.UnescapeDataString(u.AbsolutePath.TrimStart('/'));
+            byte[] b = null; string type = null; var u = new Uri(e.Request.Uri); var path = Uri.UnescapeDataString(u.AbsolutePath.TrimStart('/'));
             if (u.Scheme == "blob" || u.Scheme == "data") return;
             if (u.GetLeftPart(UriPartial.Authority) + "/" == Origin)
             {
@@ -113,9 +113,14 @@ namespace XyraL.Toolbox
                     var f = Path.Combine(Program.Home, path.Substring(0, 5), Files.SafeName(path.Substring(6)));
                     if (File.Exists(f)) b = File.ReadAllBytes(f);
                 }
+                else if (path.StartsWith("pics/"))
+                {
+                    var f = Path.Combine(Program.Home, "pics", Files.SafeName(path.Substring(5)) + ".pic");
+                    if (File.Exists(f)) { b = File.ReadAllBytes(f); type = Community.TypeOf(b); }
+                }
                 else b = Program.Resource("ui/" + path);
             }
-            Types.TryGetValue(Path.GetExtension(path).ToLowerInvariant(), out var type);
+            if (type == null) Types.TryGetValue(Path.GetExtension(path).ToLowerInvariant(), out type);
             var h = "Content-Type: " + (type ?? "application/octet-stream") + "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n" +
                     "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
             e.Response = b == null ? _env.CreateWebResourceResponse(null, 404, "Not Found", "") : _env.CreateWebResourceResponse(new MemoryStream(b), 200, "OK", h);
