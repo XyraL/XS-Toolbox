@@ -4,9 +4,9 @@
   "name": "Vexx GTA 6 Mod Menu",
   "short": "GTA 6",
   "mode": "Mod",
-  "tagline": "Vexx is our GTA 6 mod menu. God mode, cars, weapons, money, weather, chaos and hundreds of other options, ten 3D themes, and mods only Vexx has.",
+  "tagline": "Vexx is our GTA 6 mod menu. God mode, cars, weapons, money, weather, natural disasters, a bodycam, a drone, Lua scripts and hundreds of other options, with ten 3D themes.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
-  "version": "v0.4",
+  "version": "v1.0",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -56,7 +56,7 @@
    ],
    [
     "You liked the old look more",
-    "Customize > My looks > Use look 3, or Customize > Menu looks > First version."
+    "Settings > Customize Menu > My looks > Use look 3, or Settings > Customize Menu > Menu looks > First version."
    ]
   ],
   "controls": [
@@ -120,63 +120,43 @@
   "contents": [
    [
     "Vexx",
-    "Vexx Originals, one-tap modes, Chaos Roulette, Race & Stunt Maker, Photo Mode and Performance mode"
-   ],
-   [
-    "Customize",
-    "Themes, headers, colours, fonts, layout, name tag and your own looks"
+    "Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, your Lua scripts and Performance mode"
    ],
    [
     "Self",
-    "God mode, health, movement, flying, abilities, forcefield, body and face shape, outfits, other characters and animals"
+    "God mode, health, movement, flying, abilities, animations, cash and stats, body and face shape, outfits, other characters, and animals to ride"
    ],
    [
-    "Stats",
-    "Cash, bank, relationship, and the profile and fitness of Jason and Lucia"
+    "Vehicles",
+    "Spawn, customize, paint, your own license plate, handling, driving, stunts, protection, towing, the radio and your own music"
    ],
    [
-    "Wanted Level",
-    "Set, clear or freeze the wanted level, and what the police do"
-   ],
-   [
-    "Vehicle",
-    "Spawn, customize, paint, your own license plate, handling, driving, protection and towing"
-   ],
-   [
-    "Weapon",
+    "Weapons",
     "Give weapons, ammo, aimbot, special bullets and fun guns"
    ],
    [
-    "Teleport",
-    "The waypoint, many places, hidden maps and your own saved locations"
+    "Police",
+    "Your wanted level: set, clear or freeze it, what the police do, and police vehicles"
+   ],
+   [
+    "People & Objects",
+    "Bodyguards with formations and weapons, companions, a convoy, a chauffeur, and objects, people and animals to place"
    ],
    [
     "World",
-    "Weather, time, gravity, traffic, chaos and zombies, smoke and other effects"
+    "Weather, time, gravity, traffic, natural disasters, zombies, Purge night, more gore, bank vaults (V3 only), smoke and other effects, missions and skip cutscenes"
    ],
    [
-    "Bodyguard",
-    "Guards with formations and weapons, attackers and pets"
+    "Teleport",
+    "The waypoint, many places, hidden maps, your own saved locations, and a finder for collectibles (V3 only)"
    ],
    [
-    "Object Spooner",
-    "Place objects, people and animals"
-   ],
-   [
-    "Animations",
-    "Play animations"
-   ],
-   [
-    "HUD & Camera",
-    "The map, the frame rate on the screen, ESP, camera and screen effects"
-   ],
-   [
-    "Missions & Radio",
-    "Missions, help with button scenes, the radio and your own music"
+    "Camera & HUD",
+    "Bodycam, Photo Mode, the drone, camera and screen effects, the map, the frame rate on the screen, and ESP"
    ],
    [
     "Settings",
-    "Hotkeys, the quick wheel, all active mods in one list, and the buttons that open the menu"
+    "Themes, headers, colours, fonts and your own looks, hotkeys, the quick wheel, and all active mods in one list"
    ]
   ],
   "highlights": [
@@ -185,32 +165,36 @@
     "Mods only Vexx has: Speed Bomb, Heat Check, Drift Points, Repo Man, Ride Swap, Midas Touch and Money Rain."
    ],
    [
+    "Powers",
+    "Rewind up to 10 seconds, stop time around you, and walk or drive through portals."
+   ],
+   [
+    "Natural disasters",
+    "Tornadoes, earthquakes with aftershocks, and a hurricane that floods the coast."
+   ],
+   [
+    "Lua scripts",
+    "Put .lua files into /data/xyralscripts/scripts/ on the PS5, and each one gets its own page. None are included."
+   ],
+   [
+    "Bodycam",
+    "See the game through a police camera, on foot and in the car, with the date, the time and a badge number."
+   ],
+   [
+    "FPV & attack drone",
+    "Easy or acro controls. Drop bombs, or fly it into something."
+   ],
+   [
+    "Purge night and animals to ride",
+    "Sirens at 22:00 and everybody fights until 06:00. Or cross the city on an alligator."
+   ],
+   [
     "30 themes",
-    "The first ten have a 3D header of their own: Iced Out, Chrome Sunset, Neon Sign, Deep Freeze, Redline and more."
+    "The first ten have a 3D header of their own. Colours, fonts, layout and your own looks are on one page."
    ],
    [
-    "Customize page",
-    "Header, colours, fonts, layout, moving themes, a name tag and three looks of your own, all in one place."
-   ],
-   [
-    "One-tap modes",
-    "Untouchable, Gun show, Street racer, Superhero, Ghost and Stunt driver. My mode keeps the mods you like."
-   ],
-   [
-    "Chaos Roulette",
-    "A countdown on the screen, then something random: a free car, fireworks, cash rain, three stars. Or make your own list."
-   ],
-   [
-    "Race & Stunt Maker",
-    "Drop gates, place ramps and containers, then race your best time. It keeps five tracks."
-   ],
-   [
-    "Photo Mode",
-    "The world stands still while you fly around with a camera: zoom, tilt, filters and cinema bars."
-   ],
-   [
-    "Performance mode",
-    "Fewer cars and people, no blur or glow, and the frame rate on the screen."
+    "Chaos Roulette, races and Photo Mode",
+    "Something random every few seconds, a track maker with your best times, and a camera that flies while the world stands still."
    ]
   ],
   "credits": [
@@ -218,6 +202,11 @@
     "James St-Pierre (jamesst20)",
     "OpenLeonidaMenu, which this menu is built on",
     "https://github.com/jamesst20/OpenLeonidaMenu"
+   ],
+   [
+    "Lua.org, PUC-Rio",
+    "Lua 5.4, the language of the scripts",
+    "https://www.lua.org/"
    ],
    [
     "XyraLScripts",
