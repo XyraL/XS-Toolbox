@@ -22,7 +22,7 @@ namespace XyraL.Toolbox
         readonly Dictionary<string, Do> _do; readonly MainForm _form; readonly string _start;
         readonly ConcurrentDictionary<string, CancellationTokenSource> _jobs = new ConcurrentDictionary<string, CancellationTokenSource>();
         readonly Web _web; readonly Community _community; JObject _set, _lib; Ftp _browse, _move, _side; string _ftpAt; LineStream _klog, _shell; readonly Copies _copies;
-        readonly Folders _boot; Ftp _pay; JObject _known; readonly object _lock = new object(); int _busy; readonly byte[] _key; readonly Running _running = new Running(); readonly Diary _diary = new Diary(Program.Home, Path.Combine(Program.Docs, "Crash reports")); readonly Watcher _watch; FileStream _rec; readonly Play _play = new Play(Program.Home); readonly Discord _discord; readonly Addons _addons = new Addons(Program.Home);
+        readonly Folders _boot; Ftp _pay; JObject _known; readonly object _lock = new object(); int _busy; readonly byte[] _key; readonly Running _running = new Running(); readonly Themes _themes = new Themes(Program.Home); public string ThemeFile(string id, string rel) => _themes.Find(id, rel); readonly Diary _diary = new Diary(Program.Home, Path.Combine(Program.Docs, "Crash reports")); readonly Watcher _watch; FileStream _rec; readonly Play _play = new Play(Program.Home); readonly Discord _discord; readonly Addons _addons = new Addons(Program.Home);
         public int Busy => _busy; public bool Copying => _copies.Running; public bool Playing => _play.Playing;
 
         static string SetFile => Path.Combine(Program.Home, "settings.json");
@@ -30,6 +30,7 @@ namespace XyraL.Toolbox
         static string PayloadDir => Path.Combine(Program.Home, "payloads");
         static string SaveDir => Path.Combine(Program.Docs, "Save backups");
         static string LookDir => Path.Combine(Program.Docs, "Looks");
+        static string LogDir => Path.Combine(Program.Docs, "Logs");
         static string ShotCache => Path.Combine(Program.Home, "shots");
         static string PicDir => Path.Combine(Program.Home, "pics");
         static string SharedDir => Path.Combine(Program.Docs, "From the community");
@@ -71,7 +72,7 @@ namespace XyraL.Toolbox
                 ["url"] = (a, ct) => { MainForm.Open(S(a, "url")); return R(true); },
                 ["folder"] = (a, ct) =>
                 {
-                    var d = S(a, "which") == "saves" ? SaveDir : S(a, "which") == "looks" ? LookDir : S(a, "which") == "payloads" ? PayloadDir : S(a, "which") == "lists" ? ListDir : S(a, "which") == "shots" ? ShotDir : S(a, "which") == "crashes" ? Path.Combine(Program.Docs, "Crash reports") : DownDir;
+                    var d = S(a, "which") == "saves" ? SaveDir : S(a, "which") == "looks" ? LookDir : S(a, "which") == "logs" ? LogDir : S(a, "which") == "payloads" ? PayloadDir : S(a, "which") == "lists" ? ListDir : S(a, "which") == "shots" ? ShotDir : S(a, "which") == "crashes" ? Path.Combine(Program.Docs, "Crash reports") : DownDir;
                     Directory.CreateDirectory(d); Process.Start("explorer.exe", "\"" + d + "\""); return R(true);
                 },
                 ["pick"] = (a, ct) =>
@@ -321,8 +322,19 @@ namespace XyraL.Toolbox
                     var t = (string)JObject.Parse(File.ReadAllText(Path.Combine(S(a, "dir"), "backup.json")))["title"];
                     var c = (await Discovery.Query(new[] { System.Net.IPAddress.Parse(Ip()) }, 1500, true, ct)).FirstOrDefault();
                     if ((c?.titleId ?? await _running.Fresh(Ip(), ShellPort, FtpPort, ct)) == t) throw new UserError("That game is running. Close it on the PS5 first, then put the save back. If it is closed already, start the shell on Home and try again.");
-                    return await Saves.Restore(M(), SaveDir, S(a, "dir"), P(a), ct);
+                    return new { stay = await Saves.Restore(M(), SaveDir, S(a, "dir"), P(a), ct) };
                 },
+                ["backupName"] = (a, ct) => { Saves.Name(SaveDir, S(a, "dir"), S(a, "name")); return R(true); },
+                // Slots: several saves of one game that the helper keeps on the PS5
+                ["slots"] = async (a, ct) => { using (var h = await H(ct)) return await h.Call("saves", null); },
+                ["slotDo"] = async (a, ct) =>
+                {
+                    string what = S(a, "do"), user = S(a, "user") ?? "", title = S(a, "title") ?? "", id = S(a, "id") ?? "", name = Files.OneLine(S(a, "name"), 90) ?? "";
+                    if (!Regex.IsMatch(what ?? "", "^(keep|load|rename|delete)$") || !Regex.IsMatch(user, "^[0-9a-fA-F]{8}$") || !Games.Id.IsMatch(title) || what != "keep" && !Regex.IsMatch(id, "^[0-9a-f]{12}$")) throw new UserError("That is not a save this app knows.");
+                    if (name == "" && (what == "keep" || what == "rename")) throw new UserError("Give it a name.");
+                    var p = P(a); using (var h = await H(ct)) return await h.Call("save", (n, at, of) => p(n, at, of), ("do", what), ("user", user), ("title", title), ("id", id), ("name", name));
+                },
+                ["openPage"] = async (a, ct) => { using (var h = await H(ct)) await h.Call("open", null); return true; },
 
                 // Logs and shell
                 ["klog"] = (a, ct) => Stream(a, "klog", KlogPort, "The system log is not running. Start it with the button, then connect again."),
@@ -374,6 +386,25 @@ namespace XyraL.Toolbox
                     File.Copy(SetFile, SetFile + ".before", true); _set = (JObject)o["settings"]; _set.Remove("unlocked"); _set.Remove("watches"); Files.WriteAtomic(SetFile, _set.ToString()); if (o["time"] is JObject t) _diary.SetTime(t); foreach (var x in (o["addons"] as JArray ?? new JArray()).OfType<JObject>()) try { _addons.Save(x); } catch (UserError) { } return R(true);
                 },
 
+                // Themes for the PS5 itself
+                ["themes"] = (a, ct) => Task.Run(() => (object)_themes.All()),
+                ["themeCopy"] = (a, ct) => Task.Run(() => (object)_themes.Copy(S(a, "id"), S(a, "name"))),
+                ["themeSave"] = (a, ct) => R(_themes.Save(S(a, "id"), S(a, "name"), S(a, "by"), (JObject)a["settings"])),
+                ["themeAdd"] = (a, ct) => Task.Run(() => (object)_themes.Add(S(a, "id"), S(a, "key"), S(a, "name") ?? Path.GetFileName(S(a, "path")), S(a, "path"), S(a, "data") == null ? null : Convert.FromBase64String(S(a, "data")))),
+                ["themeOpen"] = (a, ct) => Task.Run(() => (object)_themes.Open(S(a, "path"))),
+                ["themeOut"] = (a, ct) => Task.Run(() => { _themes.Pack(S(a, "id"), S(a, "to")); return (object)true; }),
+                ["themeDrop"] = (a, ct) => { _themes.Drop(S(a, "id")); return R(true); },
+                ["themeState"] = async (a, ct) => await Themes.State(Ip(), ThemePort, ct),
+                ["themeSend"] = async (a, ct) => { var p = P(a); return await _themes.Send(S(a, "id"), Ip(), ThemePort, M(), (n, x, y) => p(n, x, y), ct); },
+                ["themeUse"] = async (a, ct) => { await Themes.Use(Ip(), ThemePort, S(a, "name"), ct); return true; },
+                ["themeOff"] = async (a, ct) => { await Themes.Off(Ip(), ThemePort, M(), ct); return true; },
+                ["themeStart"] = async (a, ct) =>
+                {
+                    var p = P(a); if (B(a, "on")) await Themes.On(M(), ct); var no = await Loader.Send(Ip(), LoaderPort, await Task.Run(() => Themes.Tool()), (x, y) => p("XyraL Themes", x, y), t => Emit("output", new { label = "XyraL Themes", text = t }), ct);
+                    if (no != null) throw new UserError("The ELF loader refused the file. It said: " + Files.OneLine(no, 200)); return true;
+                },
+                ["themeLog"] = async (a, ct) => await Themes.Log(LogDir, M(), ct),
+
                 // Looks
                 ["image"] = async (a, ct) =>
                 {
@@ -395,7 +426,7 @@ namespace XyraL.Toolbox
         static bool B(JObject a, string k) => (bool?)a[k] ?? false;
         int PortOf(string k, int d) { var p = (int?)_set["ports"]?[k] ?? d; return p > 0 && p < 65536 ? p : d; }
         int FtpPort => PortOf("ftp", 2121); int LoaderPort => PortOf("loader", 9021); int KlogPort => PortOf("klog", 3232); int ShellPort => PortOf("shell", 2323); int HelperPort => PortOf("helper", Helper.DefaultPort);
-        int MgrPort => PortOf("manager", PayloadManager.DefaultPort); PayloadManager Mgr() => new PayloadManager(Ip(), MgrPort);
+        int MgrPort => PortOf("manager", PayloadManager.DefaultPort); int ThemePort => PortOf("themes", Themes.DefaultPort); PayloadManager Mgr() => new PayloadManager(Ip(), MgrPort);
         Task<Helper> H(CancellationToken ct) => Helper.Open(Ip(), HelperPort, _key, ct);
         /// <summary>The helper when it runs, and otherwise null.</summary>
         async Task<Helper> Try(CancellationToken ct) { try { return await H(ct); } catch (UserError) { return null; } }

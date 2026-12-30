@@ -22,8 +22,8 @@ namespace XyraL.Toolbox.Engine
     /// </summary>
     public class Helper : IDisposable
     {
-        public const string Version = "0.4"; public const int DefaultPort = 9855;
-        public const uint INFO = 1, PUT = 2, GET = 3, WALK = 4, COPY = 5, MOVE = 6, HASH = 7, UNZIP = 8, DEL = 9, MKDIR = 10, POWER = 11, FAN = 12, INSTALL = 13, QUIT = 14, FORGET = 15, REMOTE = 16;
+        public const string Version = "0.5"; public const int DefaultPort = 9855;
+        public const uint INFO = 1, PUT = 2, GET = 3, WALK = 4, COPY = 5, MOVE = 6, HASH = 7, UNZIP = 8, DEL = 9, MKDIR = 10, POWER = 11, FAN = 12, INSTALL = 13, QUIT = 14, FORGET = 15, REMOTE = 16, CALL = 17;
         const uint Magic = 0x31485958, OK = 100, ERR = 101, PROGRESS = 102, DATA = 103;
         readonly TcpClient _c; readonly NetworkStream _s; readonly byte[] _b = new byte[1 << 18]; int _at, _end; volatile bool _gone; CancellationTokenRegistration _reg; CancellationToken _ct;
         /// <summary>The address of this PC, as the PS5 sees it.</summary>
@@ -116,6 +116,13 @@ namespace XyraL.Toolbox.Engine
         }
         public async Task<byte[]> Ask(uint op, Action<string, long, long> progress, params object[] what) { await Send(op, what).ConfigureAwait(false); return await Answer(progress).ConfigureAwait(false); }
         public async Task<JObject> Info() => JObject.Parse(Encoding.UTF8.GetString(await Ask(INFO, null).ConfigureAwait(false)));
+
+        /// <summary>Asks for the same things as our page on the PS5 does, such as the save slots.</summary>
+        public async Task<JObject> Call(string what, Action<string, long, long> progress, params (string key, string value)[] with)
+        {
+            var b = await Ask(CALL, progress, "/api/" + what + (with.Length > 0 ? "?" + string.Join("&", with.Select(x => x.key + "=" + Uri.EscapeDataString(x.value))) : "")).ConfigureAwait(false);
+            return b.Length == 0 ? new JObject() : JObject.Parse(Encoding.UTF8.GetString(b));
+        }
 
         /// <summary>Everything under a folder, or null when there are links in it, which the file server knows better.</summary>
         public async Task<List<(string rel, FtpEntry e)>> Walk(string path)

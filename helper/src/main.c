@@ -23,10 +23,11 @@ enum { MAGIC = 0x31485958, SMALL = 8192, MOST = 24, IDLE = 600 };
 struct slot { char mark[16]; uint8_t key[32]; };
 __attribute__((used, section(".data"))) volatile struct slot slot = {{'X', 'Y', 'R', 'A', 'L', '-', 'H', 'E', 'L', 'P', 'E', 'R', '-', 'K', 'E', 'Y'}, {0}};
 static uint8_t key[32];
-static const uint8_t replace[32] = "XYRAL-HELPER: a newer one starts";
+static const uint8_t replace[32] = "XYRAL-HELPER: a newer one starts", show[32] = "XYRAL-HELPER: open your own page";
 atomic_int quitting, working;
+_Atomic uint64_t job_at, job_of;
 static atomic_int open_now;
-static int port = PORT;
+static int port = PORT, page_port = PAGE_PORT, loader_port = 9021, alone; /* alone: started without a PC, so only the page is there */
 static int64_t started_at;
 
 int64_t now_ms(void) {
@@ -86,6 +87,7 @@ static int gone(conn *c) {
   return p.revents & (POLLERR | POLLHUP | POLLNVAL) || recv(c->fd, &b, 1, MSG_PEEK) <= 0;
 }
 int step(conn *c, uint64_t add, const char *name) {
+  if (c->page) return c->at += add, atomic_store(&job_of, c->of), atomic_store(&job_at, c->at), atomic_load(&quitting) ? fail(c, "The helper is stopping.") : 0;
   if (c->fd < 0) return 0;
   c->at += add;
   if (atomic_load(&quitting)) return fail(c, "The helper is stopping.");
@@ -187,6 +189,12 @@ static int serve(conn *c, uint32_t op, uint64_t len) {
     return reply(c, OK, &code, 4) ? -2 : 1;
   }
   case REMOTE: return len == 1 && b[0] <= REMOTE_DONE ? remote(c, b[0]) : fail(c, "That request is not complete.");
+  case CALL: {
+    out o = {0};
+    int bad = text(c, &p, end, x) || api(c, x, &o) || (o.bad ? fail(c, "The PS5 has no memory left for this.") : 0) ? -1 : reply(c, OK, o.b, o.n) ? -2 : 1;
+    free(o.b);
+    return bad;
+  }
   case QUIT: atomic_store(&quitting, 1); return 0;
   }
   return fail(c, "This helper does not know that. Send the newest one.");
@@ -210,6 +218,17 @@ static void *talk(void *v) {
   if (rnd < 0 || read(rnd, hello + 8, 16) != 16 || put_all(c.fd, hello, 24) || get_all(c.fd, a, 32)) goto out;
   if (g.local && !memcmp(a, replace, 32)) {
     atomic_store(&quitting, 1);
+    goto out;
+  }
+  if (g.local && !memcmp(a, show, 32)) {
+    out o = {0};
+    if (api(&c, "/api/open", &o)) reply(&c, ERR, c.why, strlen(c.why));
+    else reply(&c, OK, NULL, 0);
+    free(o.b);
+    goto out;
+  }
+  if (alone) {
+    fail(&c, "This helper was started without a PC. Start it again from here."), reply(&c, ERR, c.why, strlen(c.why));
     goto out;
   }
   hmac256(key, hello + 8, 16, good);
@@ -241,18 +260,20 @@ out:
   return NULL;
 }
 
-/* An older helper is asked to go. Only a program on the PS5 itself can ask that. */
-static void take_over(void) {
+/* Asks the helper that runs already for something. Only a program on the PS5 itself can do that. 1 when it said yes. */
+static int tell(const uint8_t what[32]) {
   struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
-  uint8_t b[24];
+  uint8_t b[24] = {0};
+  uint32_t h[4] = {0};
   int s = socket(AF_INET, SOCK_STREAM, 0);
-  if (s < 0) return;
+  if (s < 0) return 0;
   wait_in(s, 5);
-  if (!connect(s, (struct sockaddr *)&a, sizeof a) && !get_all(s, b, 24) && !memcmp(b, "XYRLHLP1", 8) && !put_all(s, replace, 32)) get_all(s, b, 1), usleep(300000);
+  if (!connect(s, (struct sockaddr *)&a, sizeof a) && !get_all(s, b, 24) && !memcmp(b, "XYRLHLP1", 8) && !put_all(s, what, 32)) get_all(s, h, 16);
   close(s);
+  return h[0] == MAGIC && h[1] == OK;
 }
 static int listen_on(void) {
-  struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = htonl(INADDR_ANY)};
+  struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = htonl(alone ? INADDR_LOOPBACK : INADDR_ANY)};
   int s = socket(AF_INET, SOCK_STREAM, 0), one = 1;
   if (s < 0) return -1;
   setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
@@ -267,6 +288,7 @@ int main(int argc, char **argv) {
   if (argc > 3) { /* the tests: port, folder, key */
     port = atoi(argv[1]), snprintf(root, sizeof root, "%s", argv[2]);
     for (int i = 0; i < 32; i++) sscanf(argv[3] + i * 2, "%2hhx", &key[i]);
+    page_port = argc > 4 ? atoi(argv[4]) : 0, loader_port = argc > 5 ? atoi(argv[5]) : 0;
   }
 #endif
   (void)argc, (void)argv;
@@ -274,13 +296,22 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 32; i++) any |= key[i];
   signal(SIGPIPE, SIG_IGN), signal(SIGTERM, on_stop), signal(SIGINT, on_stop), signal(SIGHUP, SIG_IGN);
   umask(0), started_at = now_ms();
-  if (!any) return puts("XyraL Helper: start it from the XyraL Toolbox, which gives it its key."), 1;
+  alone = !any;
   if (sys_start()) return 1;
-  take_over();
+  if (alone && tell(show)) return puts("XyraL is running already, so its page was opened."), fflush(stdout), 0;
+  tell(replace), usleep(300000);
   int s = -1;
   for (int i = 0; i < 100 && (s = listen_on()) < 0; i++) usleep(100000);
   if (s < 0) return printf("XyraL Helper: port %d is taken.\n", port), 1;
   printf("XyraL Helper %s is ready on port %d.\n", VERSION, port), fflush(stdout);
+  if (page_port && page_start(page_port, loader_port)) printf("XyraL Helper: its page could not start on port %d.\n", page_port), fflush(stdout);
+  else if (alone) {
+    char r[MAXPATH * 2];
+    conn c = {.fd = -1};
+    out o = {0};
+    if (!real(r, "/data/xyral/quiet") && access(r, F_OK) && api(&c, "/api/open", &o)) printf("XyraL: %s\n", c.why), fflush(stdout), sys_say("XyraL is running. Its page could not be opened.");
+    free(o.b);
+  }
   pthread_attr_t at;
   pthread_attr_init(&at), pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED), pthread_attr_setstacksize(&at, 2 << 20);
   while (!atomic_load(&quitting)) {

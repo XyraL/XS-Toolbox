@@ -159,7 +159,7 @@ namespace XyraL.Toolbox.Engine
 
         /// <summary>
         /// The copy that is made when a game closes. One that is the same as the last is not kept, and of
-        /// these automatic ones only the newest ten per game stay. Copies made by hand are never removed.
+        /// these automatic ones only the newest ten per game stay. Copies made by hand, and ones that got a name, are never removed.
         /// </summary>
         public static async Task<string> Automatic(Ftp ftp, string root, string user, string title, string name, Action<string, long, long> progress, CancellationToken ct)
         {
@@ -168,7 +168,7 @@ namespace XyraL.Toolbox.Engine
             List<string> Old() => Backups(root).Where(b => (string)b["title"] == title && (string)b["user"] == user).Select(b => (string)b["dir"]).ToList();
             var before = Old().FirstOrDefault(); var dir = await Backup(ftp, root, user, title, name, false, progress, ct, true).ConfigureAwait(false);
             if (before != null && Print(before) == Print(dir)) { Directory.Delete(dir, true); return null; }
-            foreach (var d in Old().Where(d => (bool?)Info(d)["own"] == true).Skip(10)) try { Directory.Delete(d, true); } catch (IOException) { }
+            foreach (var d in Old().Where(d => { var i = Info(d); return (bool?)i["own"] == true && (string)i["label"] == null; }).Skip(10)) try { Directory.Delete(d, true); } catch (IOException) { }
             return dir;
         }
 
@@ -180,17 +180,36 @@ namespace XyraL.Toolbox.Engine
                 try
                 {
                     var j = JObject.Parse(File.ReadAllText(Path.Combine(d, "backup.json")));
-                    o.Add(new JObject { ["dir"] = d, ["title"] = j["title"], ["name"] = j["name"], ["user"] = j["user"], ["made"] = j["made"], ["auto"] = j["auto"], ["own"] = j["own"], ["size"] = j["files"].Sum(f => (long)f["size"]) });
+                    o.Add(new JObject { ["dir"] = d, ["title"] = j["title"], ["name"] = j["name"], ["user"] = j["user"], ["made"] = j["made"], ["auto"] = j["auto"], ["own"] = j["own"], ["label"] = j["label"], ["size"] = j["files"].Sum(f => (long)f["size"]) });
                 }
                 catch (Exception e) when (e is IOException || e is JsonException || e is NullReferenceException || e is ArgumentNullException) { }
             return new JArray(o.OrderByDescending(x => (long)x["made"]));
         }
 
-        /// <summary>Puts a copy back. The save on the PS5 is copied first, and only then replaced.</summary>
-        public static async Task<string> Restore(Ftp ftp, string root, string dir, Action<string, long, long> progress, CancellationToken ct)
+        static string Mine(string root, string dir)
         {
             dir = Path.GetFullPath(dir);
-            if (!dir.StartsWith(Path.GetFullPath(root).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) throw new UserError("That copy is not in the backup folder.");
+            return dir.StartsWith(Path.GetFullPath(root).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) ? dir : throw new UserError("That copy is not in the backup folder.");
+        }
+
+        /// <summary>Gives a copy a name, or takes it away again when it is empty.</summary>
+        public static void Name(string root, string dir, string name)
+        {
+            var f = Path.Combine(Mine(root, dir), "backup.json"); var j = JObject.Parse(File.ReadAllText(f)); name = Files.OneLine(name, 80);
+            if (name == null) j.Remove("label"); else j["label"] = name; Files.WriteAtomic(f, j.ToString());
+        }
+
+        /// <summary>A save file that the PS5's own list has a line for. The PS5's backups of them are not on it.</summary>
+        static bool Listed(string rel) => Regex.IsMatch(rel, "^savedata(_prospero)?/sdimg_(?!sce_bu_)");
+
+        /// <summary>
+        /// Puts a copy back. The save on the PS5 is copied first, and only then replaced. The PS5 has a list of its
+        /// save files that this does not touch, so no file is deleted, and none that the list does not know is added.
+        /// </summary>
+        /// <returns>How many save files stayed that are not in the copy.</returns>
+        public static async Task<int> Restore(Ftp ftp, string root, string dir, Action<string, long, long> progress, CancellationToken ct)
+        {
+            dir = Mine(root, dir);
             var j = JObject.Parse(File.ReadAllText(Path.Combine(dir, "backup.json")));
             string user = (string)j["user"], title = (string)j["title"]; Check(user, title);
             var files = j["files"].Select(f => (rel: (string)f["path"], size: (long)f["size"], sha: (string)f["sha256"])).ToList();
@@ -205,7 +224,13 @@ namespace XyraL.Toolbox.Engine
             foreach (var k in Kinds.Where(k => files.Any(f => f.rel.StartsWith(k + "/"))))
                 if (!await ftp.DirExists($"/user/home/{user}/{k}/{title}", ct).ConfigureAwait(false))
                     throw new UserError("The PS5 has no save for this game and user right now. Start the game, let it save once, close it, then try again.");
-            var safety = await Backup(ftp, root, user, title, (string)j["name"], true, (a, b, c) => progress("Copying the save that is there now", b, c), ct).ConfigureAwait(false);
+            var now = new HashSet<string>();
+            foreach (var k in Kinds.Where(k => !k.Contains("_meta") && files.Any(f => f.rel.StartsWith(k + "/"))))
+                foreach (var x in await ftp.Walk($"/user/home/{user}/{k}/{title}", ct).ConfigureAwait(false)) if (!x.e.dir && Listed(k + "/" + x.rel)) now.Add(k + "/" + x.rel);
+            var lack = files.Select(f => f.rel).Where(r => Listed(r) && !now.Contains(r)).ToList();
+            if (lack.Count > 0) throw new UserError($"This copy has {lack.Count} save file{(lack.Count == 1 ? "" : "s")} that the PS5 does not have now ({string.Join(", ", lack.Take(3).Select(r => r.Substring(r.IndexOf("/sdimg_") + 7)))}{(lack.Count > 3 ? ", …" : "")}). Save in the same places in the game first, then try again. Nothing was changed.");
+            now.ExceptWith(files.Select(f => f.rel));
+            await Backup(ftp, root, user, title, (string)j["name"], true, (a, b, c) => progress("Copying the save that is there now", b, c), ct).ConfigureAwait(false);
             long total = files.Sum(f => f.size), done = 0;
             string Remote(string rel) { var k = Kinds.First(x => rel.StartsWith(x + "/")); return $"/user/home/{user}/{k}/{title}/{rel.Substring(k.Length + 1)}"; }
             try
@@ -216,13 +241,9 @@ namespace XyraL.Toolbox.Engine
                     using (var s = File.OpenRead(Local(dir, f.rel))) await ftp.Put(Remote(f.rel), s, n => progress(f.rel, done + n, total), CancellationToken.None).ConfigureAwait(false);
                     done += f.size;
                 }
-                var keep = new HashSet<string>(files.Select(f => Remote(f.rel)));
-                foreach (var k in Kinds.Where(k => files.Any(f => f.rel.StartsWith(k + "/"))))
-                    foreach (var x in await ftp.Walk($"/user/home/{user}/{k}/{title}", CancellationToken.None).ConfigureAwait(false))
-                        if (!x.e.dir && !keep.Contains($"/user/home/{user}/{k}/{title}/{x.rel}")) await ftp.Delete($"/user/home/{user}/{k}/{title}/{x.rel}", CancellationToken.None).ConfigureAwait(false);
             }
             catch (UserError e) { throw new UserError(e.Message + " The save on the PS5 may be half replaced. The one from before is in your copies, marked \"before restore\": put that one back."); }
-            return safety;
+            return now.Count;
         }
 
         static string Local(string dir, string rel) => Path.Combine(new[] { dir }.Concat(rel.Split('/').Select(Files.SafeName)).ToArray());

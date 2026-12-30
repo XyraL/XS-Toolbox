@@ -13,7 +13,8 @@ import { openPalette, setTabs } from './palette.js';
 import { installFiles } from './play.js';
 import { showRemote } from './remote.js';
 import { arm } from './auto.js';
-import looks, { takePicture } from './looks.js';
+import { takePicture } from './looks.js';
+import themes, { takeFile, games as onePicture } from './themes.js';
 import logs from './logs.js';
 import tools from './tools.js';
 import { updates } from './boot.js';
@@ -23,7 +24,7 @@ import { addFiles as addAddons } from './addons.js';
 import { tellDiscord } from './discord.js';
 import { start as startCopies } from './copies.js';
 
-const NAV = [['', [home]], ['Play', [games, captures]], ['Mods', [menus, community, payloads, sendTab]], ['Your PS5', [files, looks, logs, tools]], ['', [settings]]], TABS = NAV.flatMap(([, l]) => l);
+const NAV = [['', [home]], ['Play', [games, captures]], ['Mods', [menus, community, payloads, sendTab]], ['Your PS5', [themes, files, logs, tools]], ['', [settings]]], TABS = NAV.flatMap(([, l]) => l);
 const main = document.getElementById('main'), bar = document.getElementById('tabs'); let now, leave;
 
 export function go(id, arg, more) {
@@ -80,13 +81,14 @@ on('look', applyLook);
 
 // Files can be dropped anywhere. What happens depends on the tab that is open.
 const drop = document.getElementById('drop'); let over = 0;
-const say = () => now.id === 'files' && S.status?.ftp ? ['Copy to the PS5', 'into the folder that is open'] : now.id === 'looks' ? ['Use this picture', 'as your new background or icon'] : ['Drop your payload', 'and choose when to send it'];
+const say = () => now.id === 'files' && S.status?.ftp ? ['Copy to the PS5', 'into the folder that is open'] : now.id === 'themes' ? onePicture ? ['Use this picture', 'as your new background or icon'] : ['Use it in this theme', 'a picture, a video, a font or a .ztheme'] : ['Drop your payload', 'and choose when to send it'];
 addEventListener('dragenter', e => { if (!e.dataTransfer?.types.includes('Files')) return; over++; const [a, b] = say(); drop.querySelector('b').textContent = a; drop.querySelector('span').textContent = b; drop.classList.add('on'); });
 addEventListener('dragleave', () => { if (over && --over === 0) drop.classList.remove('on'); });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => {
   e.preventDefault(); over = 0; drop.classList.remove('on'); const f = [...e.dataTransfer.files]; if (!f.length) return;
-  if (now.id === 'looks') return run(() => takePicture(f[0]));
+  if (now.id === 'themes' && onePicture) return run(() => takePicture(f[0]));
+  if (now.id === 'themes' || /\.ztheme$/i.test(f[0].name)) return run(async () => { if (now.id !== 'themes') go('themes'); await takeFile(f[0]); });
   run(async () => {
     const l = await call('dropped', { paths: [] }, f); if (l.length && l.every(x => /\.xyral$/i.test(x.path))) return addAddons(l.map(x => x.path));
     if (now.id === 'files' && S.status?.ftp) return uploadHere(l.map(x => x.path));
@@ -103,7 +105,7 @@ const j = async f => (await fetch(f)).json(); [S.catalog, S.menus] = await Promi
 drawHead(); go('home');
 if (/\.xyral$/i.test(i.start ?? '')) run(() => addAddons([i.start])); else if (i.start) { go('send'); run(() => addFiles([i.start])); }
 // After an update, once: what is new. A first start has nothing to compare with.
-const NEWS = ['Community: everything members shared on xyralscripts.dev and XyraL approved, with one button to send it to your PS5', 'Discord status: your profile can show the game that runs on your PS5. Turn it on in Settings. You no longer need an app ID', 'Make your own theme, with your colours and your picture', 'Add-ons: share themes and payload lists as one small file, or add one that somebody else made'];
+const NEWS = ['Themes: change how the whole PS5 looks. Colours, backgrounds, the game row, menus, Settings, fonts and more, and you see it before it goes over', 'Community: everything members shared on xyralscripts.dev and XyraL approved, with one button to send it to your PS5', 'Discord status: your profile can show the game that runs on your PS5. Turn it on in Settings. You no longer need an app ID', 'Make your own theme, with your colours and your picture', 'Add-ons: share themes and payload lists as one small file, or add one that somebody else made'];
 if (S.settings.seen !== S.version) { const old = S.settings.seen || S.settings.ip; run(() => set({ seen: S.version })); if (old) toast(`XyraL Toolbox is now on ${S.version}.`, 'ok', ['What’s new', () => dialog(`New in ${S.version}`, h('ul.news', NEWS.map(t => h('li', t))), [['Close', true, 'main']])]); }
 run(tellDiscord); run(startCopies); run(check); if (S.settings.watches?.length) run(arm); if (S.settings.autoCheck !== false) refresh(false).catch(e => console.warn(e.message));
 document.body.classList.add('awake');

@@ -1,6 +1,6 @@
 // A pretend PS5 for testing: it answers discovery, takes payloads, and runs a file server that speaks like ftpsrv.
 // node fake-ps5.mjs <folder with its files> [state.json]
-import net from 'node:net'; import dgram from 'node:dgram'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import crypto from 'node:crypto'; import { spawn } from 'node:child_process'; import { manager } from './fake-manager.mjs';
+import { themeTool, isTool } from './fake-themes.mjs'; import net from 'node:net'; import dgram from 'node:dgram'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import crypto from 'node:crypto'; import { spawn } from 'node:child_process'; import { manager } from './fake-manager.mjs';
 const root = path.resolve(process.argv[2]), P = +(process.env.FAKE_BASE ?? 0), at = p => P + p;
 // A PS5 need not say over the network which game runs, so this one only does with "tells". The shell and the file server show it.
 export const st = { tells: !!process.env.FAKE_TELLS, on: true, standby: false, title: null, name: 'PS5-Test', fw: '14400001', refuse: false, sent: [], quiet: false, cut: 0, cutUp: 0, ghost: 0, slow: false, said: [], stors: 0, rests: [], bad: 0 };
@@ -22,7 +22,7 @@ const loader = () => listen(9021, c => {
   c.on('end', () => {
     if (done) return; done = true; const f = Buffer.concat(b); if (!f.length) return c.end();
     if (f.readUInt32LE(0) !== 0x464c457f || st.refuse) return c.end('[elfldr.elf] Unknown payload format\n\r\0');
-    const sha = crypto.createHash('sha256').update(f).digest('hex'), id = f.subarray(64, 200).toString('latin1').match(/PAYLOAD:([\w-]+)/)?.[1]; st.sent.push({ size: f.length, sha, id }); if (helper(f)) return c.write('XyraL Helper is ready\n');
+    const sha = crypto.createHash('sha256').update(f).digest('hex'), id = f.subarray(64, 200).toString('latin1').match(/PAYLOAD:([\w-]+)/)?.[1]; st.sent.push({ size: f.length, sha, id }); if (isTool(sha)) { themeTool(root, st, at(4444), servers, socks); return c.end(); } if (helper(f)) return c.write('XyraL Helper is ready\n');
     c.write(`hello from ${id ?? 'payload'}\n`); setTimeout(() => { ({ ftpsrv: ftp, klogsrv: klog, shsrv: shell, 'ps5-payload-manager': mgr, ps5homescreenmanager: () => page(9797, 'Home Screen Manager') })[id]?.(); }, 500);
   });
 });
@@ -81,4 +81,4 @@ const ftp = () => listen(2121, c => {
 });
 loader(); if (process.env.FAKE_FTP) ftp();
 // The tests steer it over http.
-http.createServer((q, r) => { let b = ''; q.on('data', d => b += d); q.on('end', async () => { const o = b ? JSON.parse(b) : {}; const { drop, start, stop, ...set } = o; Object.assign(st, set); if (stop) { const n = { ftp: 2121, shell: 2323 }[stop]; servers.get(n)?.close(); servers.delete(n); for (const s of socks) if (s.localPort === at(n)) s.destroy(); } if (drop) for (const s of socks) s.destroy(); if (start === 'ftp') ftp(); if (start === 'shell') shell(); if (start === 'klog') klog(); if (set.line) for (const c of logs) c.write(set.line + '\n'); if (start === 'manager') mgr(); if (start === 'nohelper') await helperOff(); if (o.fetch) await fetchPkg(o.fetch); if (o.on === false) { await helperOff(); for (const [p, s] of servers) s.close(); servers.clear(); for (const s of socks) s.destroy(); } if (o.on === true) loader(); r.end(JSON.stringify(st)); }); }).listen(at(7999), '127.0.0.1', () => console.log('fake PS5 ready'));
+http.createServer((q, r) => { let b = ''; q.on('data', d => b += d); q.on('end', async () => { const o = b ? JSON.parse(b) : {}; const { drop, start, stop, ...set } = o; Object.assign(st, set); if (o.theme) Object.assign(st.themes ??= { mode: 'ok', active: '', list: {}, reloads: 0 }, o.theme); if (stop) { const n = { ftp: 2121, shell: 2323, themes: 4444 }[stop]; servers.get(n)?.close(); servers.delete(n); for (const s of socks) if (s.localPort === at(n)) s.destroy(); } if (drop) for (const s of socks) s.destroy(); if (start === 'ftp') ftp(); if (start === 'shell') shell(); if (start === 'klog') klog(); if (set.line) for (const c of logs) c.write(set.line + '\n'); if (start === 'manager') mgr(); if (start === 'nohelper') await helperOff(); if (o.fetch) await fetchPkg(o.fetch); if (o.on === false) { await helperOff(); for (const [p, s] of servers) s.close(); servers.clear(); for (const s of socks) s.destroy(); } if (o.on === true) loader(); r.end(JSON.stringify(st)); }); }).listen(at(7999), '127.0.0.1', () => console.log('fake PS5 ready'));

@@ -1,5 +1,6 @@
 // The player on its own, against the pretend PS5. node test/play.test.mjs <xyral-play.exe>
 import { spawn } from 'node:child_process'; import { fakeRp } from './fake-rp.mjs';
+if (!/xyral-play[^/\\]*\.exe$/i.test(process.argv[2] ?? '')) { console.log('FAIL this test needs xyral-play.exe. The app itself would open with your own settings.'); process.exit(1); }
 let ok = 0, bad = 0; const yes = (n, v, x = '') => { v ? ok++ : (bad++, console.log('FAIL', n, x)); }, is = (n, a, b) => yes(n, JSON.stringify(a) === JSON.stringify(b), `\n  got  ${JSON.stringify(a)}\n  want ${JSON.stringify(b)}`), nap = ms => new Promise(r => setTimeout(r, ms));
 const exe = process.argv[2], ps = await fakeRp(), H = '127.0.0.2', me = { regist: Buffer.from('1a2b3c4d').toString('hex').padEnd(32, '0'), key: ps.S.key.toString('hex') }, logs = [];
 function go(first) {

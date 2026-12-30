@@ -89,3 +89,34 @@ int sys_remote(conn *c, int what, remote_state *s) {
   if (m == 4) return fail(c, "This PS5 does not make a code for the helper. Open Link Device in its settings and type the code.");
   return s->pin = 1234567, 0;
 }
+/* open and tile: 0 works, anything else is the PS5's error */
+int sys_open(conn *c, const char *url) {
+  char s[200];
+  snprintf(s, sizeof s, "open %s", url), note(s);
+  int k = knob("open", 0);
+  return k ? fail(c, "The PS5 did not open its browser (0x%08x).", (unsigned)k) : 0;
+}
+int sys_tile(conn *c, const char *title, const char *dir) {
+  char s[200];
+  snprintf(s, sizeof s, "tile %s %s", title, dir), note(s);
+  int k = knob("tile", 0);
+  return k ? fail(c, "The PS5 did not add the icon (0x%08x).", (unsigned)k) : 0;
+}
+void sys_say(const char *text) {
+  char s[500];
+  snprintf(s, sizeof s, "say %.400s", text), note(s);
+}
+void sys_firmware(char to[8]) { strcpy(to, "14.40"); }
+/* .programs has a line for each: pid, title or -, name. A line with a question mark means that the PS5 does not say. */
+int sys_programs(program f, void *who) {
+  char p[MAXPATH + 40], line[200], title[20], name[60];
+  int pid, bad = 0;
+  snprintf(p, sizeof p, "%s.programs", root);
+  FILE *l = fopen(p, "r");
+  while (l && fgets(line, sizeof line, l)) {
+    if (line[0] == '?') bad = -1;
+    else if (sscanf(line, "%d %19s %59[^\n]", &pid, title, name) == 3 && f(who, pid, strcmp(title, "-") ? title : "", name)) break;
+  }
+  if (l) fclose(l);
+  return bad;
+}

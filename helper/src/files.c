@@ -181,8 +181,6 @@ int f_get(conn *c, const char *path) {
 
 /* ── Going through folders ── */
 
-typedef int (*seen)(void *who, const char *path, const char *rel, const struct stat *st, int after);
-
 /*
  * Calls f for everything below path: folders before what is in them, and again after it. Links are not
  * followed. The names are read first, because some drives lose their place when files are deleted meanwhile.
@@ -225,6 +223,11 @@ static int each(conn *c, char *path, size_t cut, int deep, seen f, void *who) {
   return bad ? -1 : 0;
 }
 static size_t cut_of(const char *p) { return strcmp(p, "/") ? strlen(p) + 1 : 1; }
+int each_in(conn *c, const char *path, seen f, void *who) {
+  char p[MAXPATH];
+  snprintf(p, sizeof p, "%s", path);
+  return each(c, p, cut_of(p), 0, f, who);
+}
 
 typedef struct { conn *c; char *b; size_t n; uint64_t count; } walk;
 static int walk_send(walk *w) {
@@ -364,7 +367,7 @@ static void *reader(void *v) {
   }
 }
 
-static int copy_file(conn *c, const char *from, const char *to, const char *rel, const struct stat *st) {
+int copy_file(conn *c, const char *from, const char *to, const char *rel, const struct stat *st) {
   char a[MAXPATH * 2], b[MAXPATH * 2];
   if (real(a, from) || real(b, to)) return fail(c, "That path is too long.");
   int in = open(a, O_RDONLY | O_NONBLOCK), out = -1, bad = 0;
@@ -409,7 +412,7 @@ static int copy_file(conn *c, const char *from, const char *to, const char *rel,
 }
 
 /* Reads both again and compares them. */
-static int same_file(conn *c, const char *x, const char *y, const char *rel) {
+int same_file(conn *c, const char *x, const char *y, const char *rel) {
   char a[MAXPATH * 2], b[MAXPATH * 2];
   if (real(a, x) || real(b, y)) return fail(c, "That path is too long.");
   int f = open(a, O_RDONLY), g = open(b, O_RDONLY), bad = 0;

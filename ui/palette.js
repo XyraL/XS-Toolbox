@@ -4,15 +4,16 @@ import { send, check, pickConsole } from './console.js';
 import { allItems, refresh, shared } from './data.js';
 import { trySend } from './menus.js';
 import { startGame, closeGame, rest } from './play.js';
+import { GROUPS } from './themeset.js';
 import { runSetup } from './send.js';
 import { showCopies } from './copies.js';
 import { allTools, openTool } from './tools.js';
 
-import { ready, old, power, startHelper } from './helper.js';
+import { ready, old, power, startHelper, openPage } from './helper.js';
 let tabs = []; export const setTabs = t => { tabs = t; };
 const things = () => [
   ...tabs.map(t => ({ icon: t.id, name: t.label, what: 'Open', go: () => tell('go', [t.id]) })),
-  { icon: 'console', name: 'Payloads on your PS5', what: 'Versions and updates', go: () => tell('go', ['payloads', 'on']) }, { icon: 'power', name: 'Start-up list', what: 'What starts by itself', go: () => tell('go', ['payloads', 'boot']) },
+  { icon: 'console', name: 'Payloads on your PS5', what: 'Versions and updates', go: () => tell('go', ['payloads', 'on']) }, { icon: 'looks', name: 'Picture behind one game', what: 'Themes', go: () => tell('go', ['themes', 'game']) }, ...GROUPS.map(g => ({ icon: g.icon, name: `PS5 theme: ${g.name.toLowerCase()}`, what: 'Themes', go: () => tell('go', ['themes', g.id]) })), { icon: 'power', name: 'Start-up list', what: 'What starts by itself', go: () => tell('go', ['payloads', 'boot']) },
   ...S.menus.map(m => ({ icon: 'menus', name: `${m.short} ${m.mode.toLowerCase()} menu`, what: 'Send menu', go: () => trySend(m) })),
   ...(S.status?.titleId && !/^NPXS/.test(S.status.titleId) ? [{ icon: 'power', name: S.status.titleName ?? S.status.titleId, what: 'Close game', go: () => closeGame(S.status.titleId, S.status.titleName ?? S.status.titleId) }] : []),
   ...[...S.games.values()].filter(g => !g.partial).flatMap(g => [{ icon: 'play', name: g.title, what: 'Start game', go: () => startGame(g.id, g.title) }, { icon: 'games', name: g.title, what: 'Game page', go: () => tell('go', ['games', g.id]) }]),
@@ -20,7 +21,7 @@ const things = () => [
   ...allItems().filter(i => !i.menu).map(i => ({ icon: 'payloads', name: i.name, what: 'Send payload', go: () => send(i) })),
   ...shared().map(c => ({ icon: 'community', name: c.name, what: 'Community', go: () => tell('go', ['community', c.comm]) })),
   ...[['Data', '/data'], ['Homebrew', '/data/homebrew'], ['USB and storage', '/mnt'], ...(S.settings.pins ?? []).map(p => [p.split('/').pop(), p])].map(([n, p]) => ({ icon: 'folder', name: n, what: p, go: () => tell('go', ['files', p]) })),
-  ...allTools().map(t => ({ icon: t.icon, name: t.name, what: 'Tool', go: () => openTool(t) })), { icon: 'moon', name: 'Rest mode', what: 'PS5', go: rest }, { icon: 'refresh', name: 'Restart the PS5', what: 'PS5', go: () => power('restart') }, { icon: 'power', name: 'Turn the PS5 off', what: 'PS5', go: () => power('off') }, ...(ready() && !old() ? [] : [{ icon: 'play', name: 'XyraL Helper', what: 'Start on the PS5', go: startHelper }]), { icon: 'refresh', name: 'Check for updates', what: 'App', go: () => refresh(true) }, { icon: 'refresh', name: 'Look for my PS5 again', what: 'PS5', go: check }, { icon: 'home', name: 'Change PS5', what: 'PS5', go: pickConsole }, { icon: 'down', name: 'Copies', what: 'Show the list', go: () => showCopies(true) }, { icon: 'folder', name: 'Save backups', what: 'Folder on this PC', go: () => call('folder', { which: 'saves' }) }];
+  ...allTools().map(t => ({ icon: t.icon, name: t.name, what: 'Tool', go: () => openTool(t) })), { icon: 'moon', name: 'Rest mode', what: 'PS5', go: rest }, { icon: 'refresh', name: 'Restart the PS5', what: 'PS5', go: () => power('restart') }, { icon: 'power', name: 'Turn the PS5 off', what: 'PS5', go: () => power('off') }, ...(ready() && !old() ? [] : [{ icon: 'play', name: 'XyraL Helper', what: 'Start on the PS5', go: startHelper }]), { icon: 'console', name: 'XyraL on the PS5', what: 'Open our page there', go: openPage }, { icon: 'refresh', name: 'Check for updates', what: 'App', go: () => refresh(true) }, { icon: 'refresh', name: 'Look for my PS5 again', what: 'PS5', go: check }, { icon: 'home', name: 'Change PS5', what: 'PS5', go: pickConsole }, { icon: 'down', name: 'Copies', what: 'Show the list', go: () => showCopies(true) }, { icon: 'folder', name: 'Save backups', what: 'Folder on this PC', go: () => call('folder', { which: 'saves' }) }];
 
 /** Every word has to be in there. The start of a name counts most. */
 function rank(x, q) { const n = x.name.toLowerCase(), t = `${n} ${x.what.toLowerCase()}`; let r = 0; for (const w of q) { const i = n.indexOf(w); if (i === 0) r += 4; else if (i > 0) r += n[i - 1] === ' ' ? 3 : 1; else if (t.includes(w)) r += 1; else return 0; } return r; }

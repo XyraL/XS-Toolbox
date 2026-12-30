@@ -10,7 +10,7 @@ const num = v => v.split('.').reduce((a, b) => a * 100 + +b, 0);
 /** Why something from the community does not fit the firmware, or null. */
 export const fwNote = i => { const f = firmware(); if (!f || !/^\d+\.\d+$/.test(f) || !i.fwFrom && !i.fwTo) return null; const low = i.fwFrom && num(f) < num(i.fwFrom), high = i.fwTo && num(f) > num(i.fwTo); return low || high ? `Your firmware is ${f}. It is made for ${i.fwFrom && i.fwTo ? i.fwFrom === i.fwTo ? i.fwFrom : `${i.fwFrom} to ${i.fwTo}` : i.fwFrom ? `${i.fwFrom} and up` : `${i.fwTo} and lower`}.` : null; };
 export const name = () => S.status?.name ?? S.settings.consoles?.find(c => c.ip === S.settings.ip)?.name ?? 'PS5';
-export const port = k => S.settings.ports?.[k] ?? { loader: 9021, ftp: 2121, klog: 3232, shell: 2323 }[k];
+export const port = k => S.settings.ports?.[k] ?? { loader: 9021, ftp: 2121, klog: 3232, shell: 2323, themes: 4444 }[k];
 
 let ticking = false, seq = 0;
 export async function check() {

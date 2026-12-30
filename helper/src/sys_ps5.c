@@ -7,13 +7,30 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ps5/kernel.h>
 #include <sys/ioctl.h>
+#include <sys/proc.h>
 #include <sys/syscall.h>
+#include <sys/sysctl.h>
+#include <sys/user.h>
 #include <unistd.h>
 
 int sceKernelGetCpuTemperature(int *);
 int sceKernelGetSocSensorTemperature(int, int *);
 int sceKernelGetCurrentFanDuty(uint16_t *, uint64_t *);
+int sceKernelSendNotificationRequest(int, void *, size_t, int);
+typedef struct { uint32_t app_id; uint64_t a; char title[14]; char b[0x3c]; } app_info;
+int sceKernelGetAppInfo(pid_t, app_info *);
+int sceUserServiceInitialize(void *);
+int sceSystemServiceLaunchWebBrowser(const char *, void *);
+int sceAppInstUtilInitialize(void);
+
+/* The PS5 only opens things for a program that asked who is signed in. It says no when it was ready already. */
+static void users_once(void) { sceUserServiceInitialize(NULL); }
+static void users(void) {
+  static pthread_once_t once = PTHREAD_ONCE_INIT;
+  pthread_once(&once, users_once);
+}
 
 int sys_start(void) {
   syscall(SYS_thr_set_name, -1, "xyral-helper.elf");
@@ -90,6 +107,60 @@ int sys_forget(conn *c, const char *path, uint32_t *code) {
   return 0;
 }
 
+int sys_open(conn *c, const char *url) {
+  users();
+  int r = sceSystemServiceLaunchWebBrowser(url, NULL);
+  return r ? fail(c, "The PS5 did not open its browser (0x%08x).", (unsigned)r) : 0;
+}
+
+/* An app made of an icon and an address. The function has no public name, so it is looked up by its number. */
+int sys_tile(conn *c, const char *title, const char *dir) {
+  uint32_t lib = 0;
+  int (*go)(const char *, const char *, void *) = NULL;
+  sceAppInstUtilInitialize();
+  if (!kernel_dynlib_handle(-1, "libSceAppInstUtil.sprx", &lib)) go = (int (*)(const char *, const char *, void *))kernel_dynlib_resolve(-1, lib, "Wudg3Xe3heE");
+  if (!go) return fail(c, "This PS5 does not let the helper add an icon.");
+  int r = go(title, dir, NULL);
+  return r ? fail(c, "The PS5 did not add the icon (0x%08x).", (unsigned)r) : 0;
+}
+
+void sys_say(const char *text) {
+  struct { char head[45]; char text[3075]; } m = {0};
+  snprintf(m.text, sizeof m.text, "%s", text);
+  sceKernelSendNotificationRequest(0, &m, sizeof m, 0);
+}
+
+void sys_firmware(char to[8]) {
+  uint32_t v = kernel_get_fw_version() >> 16; /* 0x1440 */
+  to[0] = 0;
+  if (v >= 0x100 && v < 0x9999) snprintf(to, 8, "%x.%02x", v >> 8, v & 255);
+}
+
+int sys_programs(program f, void *who) {
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0}, bad = -1;
+  size_t n = 0;
+  if (sysctl(mib, 4, NULL, &n, NULL, 0) || !n) return -1;
+  n += n / 4 + 65536; /* some may start meanwhile */
+  char *b = malloc(n);
+  if (!b) return -1;
+  if (!sysctl(mib, 4, b, &n, NULL, 0)) {
+    bad = 0;
+    for (size_t at = 0; at + sizeof(struct kinfo_proc) <= n;) {
+      struct kinfo_proc *k = (struct kinfo_proc *)(b + at);
+      app_info a = {0};
+      char title[15] = "", name[sizeof k->ki_comm + 1] = "";
+      if (k->ki_structsize <= 0) break;
+      at += (size_t)k->ki_structsize;
+      if (k->ki_stat == SZOMB) continue;
+      if (!sceKernelGetAppInfo(k->ki_pid, &a)) memcpy(title, a.title, sizeof a.title);
+      memcpy(name, k->ki_comm, sizeof k->ki_comm);
+      if (f(who, k->ki_pid, title, name)) break;
+    }
+  }
+  free(b);
+  return bad;
+}
+
 /* Remote play. The numbers of the settings are Sony's, as ps5-payload-dev/regdump lists them. */
 #define PER_USER(base, slot) ((uint32_t)(base) + ((uint32_t)(slot) - 1) * 65536u)
 #define USER_ID 125829376
@@ -108,22 +179,21 @@ static void *seek(const char *lib, const char *name) {
 }
 
 int sys_remote(conn *c, int what, remote_state *s) {
-  enum { GET_INT, GET_BIN, SET_INT, FRONT, ALL, START, NAMED, COUNT };
-  static const char *const names[COUNT] = {"sceRegMgrGetInt", "sceRegMgrGetBin", "sceRegMgrSetInt", "sceUserServiceGetForegroundUser", "sceUserServiceGetLoginUserIdList", "sceUserServiceInitialize", "sceUserServiceGetUserName"};
+  enum { GET_INT, GET_BIN, SET_INT, FRONT, ALL, NAMED, COUNT };
+  static const char *const names[COUNT] = {"sceRegMgrGetInt", "sceRegMgrGetBin", "sceRegMgrSetInt", "sceUserServiceGetForegroundUser", "sceUserServiceGetLoginUserIdList", "sceUserServiceGetUserName"};
   static void *at[COUNT]; /* looked up once. The caller lets one request in at a time */
-  static int user_ready, remote_ready;
+  static int remote_ready;
   for (int i = 0; i < COUNT; i++) {
     if (!at[i]) at[i] = seek(i <= SET_INT ? "libSceRegMgr.sprx" : "libSceUserService.sprx", names[i]);
-    if (!at[i] && i < START) return fail(c, "This PS5 does not let the helper read its settings (%s).", names[i]);
+    if (!at[i] && i < NAMED) return fail(c, "This PS5 does not let the helper read its settings (%s).", names[i]);
   }
   int (*get)(uint32_t, int *) = (int (*)(uint32_t, int *))at[GET_INT];
   int (*bin)(uint32_t, void *, size_t) = (int (*)(uint32_t, void *, size_t))at[GET_BIN];
   int (*set)(uint32_t, int) = (int (*)(uint32_t, int))at[SET_INT];
-  int (*start)(void *) = (int (*)(void *))at[START];
   int (*front)(int *) = (int (*)(int *))at[FRONT];
   int (*all)(int *) = (int (*)(int *))at[ALL];
   int (*named)(int, char *, size_t) = (int (*)(int, char *, size_t))at[NAMED];
-  if (!user_ready && start) start(NULL), user_ready = 1; /* it says no when it was ready already */
+  users();
 
   /* The user in front counts. On the home screen there may be none, and then it is the first one signed in with an account. */
   int ids[17], slot = 0, r;

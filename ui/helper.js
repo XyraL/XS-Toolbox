@@ -6,19 +6,27 @@ import { copying } from './copies.js';
 export const has = () => S.status?.helper ?? null;
 export const ready = () => !!has() && !has().other;
 export const old = () => ready() && has().version !== S.helper;
-const WHAT = 'Our own helper copies many small files much faster, moves and unpacks things on the PS5 itself, and controls the fan and the power. It stays until the PS5 restarts.';
+const WHAT = 'Our own helper copies many small files much faster, moves and unpacks things on the PS5 itself, keeps several saves of a game, controls the fan and the power, and has a page you can open on the PS5. It stays until the PS5 restarts.';
 
 export async function startHelper() { await job('Starting the XyraL Helper', 'helperStart'); await check(); toast('The XyraL Helper is running.'); }
-export async function needHelper(why) {
-  if (ready()) return true; await check(); if (ready()) return true;
-  if (!await confirm('This needs the XyraL Helper', h('div', h('p', why), h('p', has()?.other ? 'One is running already, but another PC started it. Starting it from here takes it over.' : WHAT)), 'Start the helper')) return false;
+/** newest: an older one that still runs is not enough. */
+export async function needHelper(why, newest) {
+  const fine = () => ready() && !(newest && old()); if (fine()) return true; await check(); if (fine()) return true;
+  if (!await confirm(old() ? 'This needs the newest XyraL Helper' : 'This needs the XyraL Helper', h('div', h('p', why), h('p', has()?.other ? 'One is running already, but another PC started it. Starting it from here takes it over.' : WHAT)), old() ? 'Update the helper' : 'Start the helper')) return false;
   await startHelper(); return ready();
 }
 /** Its line in the list on Home. */
 export function line() {
   const u = has(), on = S.status?.online;
-  return h('div.li', { class: ready() ? 'up' : '' }, h('i.lamp'), h('div.grow', h('b', 'XyraL Helper'), h('small', u?.other ? 'Started by another PC' : 'Fast copies, unpacking, fan and power')),
-    old() ? btn('Update', startHelper, { icon: 'refresh', kind: 'main' }) : ready() ? h('span.state', 'Running') : btn(u?.other ? 'Take over' : 'Start', startHelper, { icon: 'play', disabled: !on }));
+  return h('div.li', { class: ready() ? 'up' : '' }, h('i.lamp'), h('div.grow', h('b', 'XyraL Helper'), h('small', u?.other ? 'Started by another PC' : 'Fast copies, save slots, fan and power')),
+    old() ? btn('Update', startHelper, { icon: 'refresh', kind: 'main' }) : ready() ? btn('Open on the PS5', openPage, { icon: 'console', title: 'Opens the XyraL page in the browser of the PS5' }) : btn(u?.other ? 'Take over' : 'Start', startHelper, { icon: 'play', disabled: !on }));
+}
+
+/** Our page on the PS5 itself: mod menus, community and saves with the controller, without this PC. */
+export async function openPage() {
+  if (!await needHelper('Our page on the PS5 comes from the helper.', true)) return;
+  if (S.status?.titleId && !/^NPXS/.test(S.status.titleId) && !await confirm('Save in your game first', `The page opens in the PS5's browser. ${S.status.titleName ?? 'Your game'} may have to close for that.`, 'Open the page')) return;
+  await call('openPage'); toast('XyraL is open on the PS5. Use your controller there.');
 }
 
 export async function power(what) {

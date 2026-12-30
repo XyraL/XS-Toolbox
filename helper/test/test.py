@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Tests the helper built for the PC. Usage: test.py <folder with helper-pc*> [which: base|zip|fan|race]"""
-import hashlib, hmac, io, json, os, random, shutil, signal, socket, stat, struct, subprocess, sys, tempfile, threading, time, zipfile, zlib
+"""Tests the helper built for the PC. Usage: test.py <folder with helper-pc*> [which: base|zip|fan|race|saves|page]"""
+import hashlib, hmac, http.client, io, json, os, random, shutil, signal, socket, stat, struct, subprocess, sys, tempfile, threading, time, urllib.parse, zipfile, zlib
 
-OUT, WHICH = sys.argv[1], sys.argv[2:] or ['base', 'zip', 'fan', 'race']
-INFO, PUT, GET, WALK, COPY, MOVE, HASH, UNZIP, DEL, MKDIR, POWER, FAN, INSTALL, QUIT, FORGET, REMOTE = range(1, 17)
+OUT, WHICH = sys.argv[1], sys.argv[2:] or ['base', 'zip', 'fan', 'race', 'saves', 'page']
+INFO, PUT, GET, WALK, COPY, MOVE, HASH, UNZIP, DEL, MKDIR, POWER, FAN, INSTALL, QUIT, FORGET, REMOTE, CALL = range(1, 18)
 OK, ERR, PROGRESS, DATA = range(100, 104)
 KEY = bytes(range(1, 33)); right = wrong = 0
 def is_(n, a, b):
@@ -43,12 +43,14 @@ class Link:
         if not ok: return b
         while d: k, z, t, n = struct.unpack('<BQqH', d[:19]); o[d[19:19 + n].decode()] = (k, z, t); d = d[19 + n:]
         assert struct.unpack('<Q', b)[0] == len(o); return o
+RUNS = []
 class Run:
     def __init__(self, tag, port):
+        RUNS.append(self)
         self.top = tempfile.mkdtemp(prefix='xh'); self.root = self.top + '/ps5'; self.port = port; self.bin = f'{OUT}/helper-pc{tag}'
         for d in ('data', 'mnt/usb0', 'user/app', 'system'): os.makedirs(f'{self.root}/{d}')
         self.start()
-    def start(self): self.p = subprocess.Popen([self.bin, str(self.port), self.root, KEY.hex()], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, 'TSAN_OPTIONS': 'halt_on_error=0', 'ASAN_OPTIONS': 'detect_leaks=1'}); return self.p
+    def start(self, key=KEY): self.p = subprocess.Popen([self.bin, str(self.port), self.root, key.hex(), str(self.port + 100), str(self.port + 200)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, 'TSAN_OPTIONS': 'halt_on_error=0', 'ASAN_OPTIONS': 'detect_leaks=1'}); return self.p
     def link(self, key=KEY): return Link(self.port, key)
     def f(self, p): return self.root + p
     def set(self, k, v): open(f'{self.root}.{k}', 'w').write(str(v))
@@ -167,5 +169,107 @@ def race():
         except Exception as e: bad.append(repr(e))
     t = [threading.Thread(target=user, args=(i,)) for i in range(6)]; [x.start() for x in t]; [x.join() for x in t]; is_('six at once', bad, []); is_('no halves', r.left(), []); b = open(r.f('/data/zero'), 'wb'); b.truncate(64 << 20); b.close(); z = io.BytesIO(); y = zipfile.ZipFile(z, 'w', 8); y.writestr('k/a', b'1' * 3000000); y.close(); open(r.f('/data/k.zip'), 'wb').write(z.getvalue()); c = r.link(); is_('unzip', c.do(UNZIP, s('/data/k.zip') + s('/data/k'))[0], True); r.stop('race')
 
-for w in WHICH: {'base': base, 'zip': zips, 'fan': fan, 'race': race}[w]()
+U, T = '1a2b3c4d', 'PPSA01547'
+def q(path, /, **a): return '/api/' + path + ('?' + urllib.parse.urlencode(a) if a else '')
+def saves():
+    r = Run('-asan', 19805); c = r.link(); rnd = random.Random(5); home = r.f('/user/home/' + U)
+    def w(p, d, t=1700000000): os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(d); os.utime(p, (t, t))
+    def call(path, /, **a): ok, b = c.do(CALL, s(q(path, **a))); return (ok, json.loads(b) if ok else b)
+    def do(what, /, **a): return call('save', do=what, user=U, title=a.pop('title', T), **a)
+    def now(t=T): o = {}; [o.__setitem__(os.path.relpath(os.path.join(d, x), home), open(os.path.join(d, x), 'rb').read()) for d, _, f in os.walk(home) for x in f if t in d]; return o
+    def slots(t=T): return [x for x in call('saves')[1]['slots'] if x['title'] == t]
+    def put(seed, extra=()):
+        g = random.Random(seed)
+        for n in ('SGTA0001', 'SGTA0002', *extra): w(f'{home}/savedata_prospero/{T}/sdimg_{n}', g.randbytes(700000 + g.randrange(9)), 1700000000 + seed); w(f'{home}/savedata_prospero_meta/user/{T}/{n}_icon0.png', g.randbytes(900), 1700000000 + seed)
+        w(f'{home}/savedata_prospero/{T}/sdimg_sce_bu_SGTA0001', g.randbytes(5000), 1700000000 + seed)
+    w(f'{home}/username.dat', b'Tes"ter\0\0\0'); os.makedirs(r.f('/user/home/nobody')); w(r.f(f'/user/appmeta/{T}/param.json'), json.dumps({'contentVersion': '01.003.001', 'localizedParameters': {'defaultLanguage': 'de-DE', 'de-DE': {'titleName': 'Große "Fahrt" \\ VI'}}}).encode())
+    is_('nothing to keep', do('keep', name='x'), (False, 'This game has no save for this user yet.')); put(1); w(f'{home}/savedata/CUSA12345/sdimg_A', b'ps4'); w(f'{home}/savedata/CUSA12345/A.bin', b'key'); one = now()
+    j = call('saves')[1]; is_('users', j['users'], [{'id': U, 'name': 'Tes"ter'}]); g = [x for x in j['saves'] if x['title'] == T][0]; is_('the game', (g['name'], g['version'], g['files'], g['at'], j['slots']), ('Große "Fahrt" \\ VI', '01.003.001', 5, 1700000001000, []))
+    ok, a = do('keep', name='  Before\nthe  "heist" ü '); yes('kept', ok); is_('its name', [(x['name'], x['now'], x['auto']) for x in slots()], [('Before the "heist" ü', True, False)]); is_('the save is as it was', now(), one)
+    put(2); two = now(); is_('not in use any more', slots()[0]['now'], False); ok, b = do('keep', name='Second'); time.sleep(.01); is_('two', [(x['name'], x['now']) for x in slots()], [('Second', True), ('Before the "heist" ü', False)])
+    own = os.stat(f'{home}/savedata_prospero/{T}/sdimg_SGTA0001'); os.chmod(f'{home}/savedata_prospero/{T}/sdimg_SGTA0001', 0o640)
+    ok, l = do('load', id=a['id']); yes('loaded ' + str(l), ok); is_('the first one is back', now() == one, True); is_('none stay', l['stay'], 0); is_('rights stay', oct(os.stat(f'{home}/savedata_prospero/{T}/sdimg_SGTA0001').st_mode & 0o777), '0o640'); x = slots(); is_('what was there is kept', (x[0]['name'], x[0]['auto'], x[0]['id'] == l['kept'], [y['now'] for y in x]), ('Before "Before the "heist" ü"', True, True, [False, False, True])); is_('steps', len(c.steps) >= 0, True)
+    ok, l2 = do('load', id=l['kept']); is_('and back again', (ok, now() == two), (True, True))
+    # Other files than the PS5's list knows
+    put(3, ['SGTA0003']); three = now(); ok, d = do('keep', name='Three places'); os.remove(f'{home}/savedata_prospero/{T}/sdimg_SGTA0003'); n = len(slots()); before = now(); ok, why = do('load', id=d['id']); is_('one is missing on the PS5', (ok, 'SGTA0003' in why, 'Nothing was changed' in why, now() == before, len(slots()) == n), (False, True, True, True, True))
+    put(4, ['SGTA0003']); four = now(); ok, l = do('load', id=a['id']); m = now(); is_('one more on the PS5 stays', (ok, l['stay'], {k: m[k] for k in one} == one, m[f'savedata_prospero/{T}/sdimg_SGTA0003'] == four[f'savedata_prospero/{T}/sdimg_SGTA0003']), (True, 1, True, True))
+    # The game runs
+    run = lambda x: open(r.root + '.programs', 'w').write(x); run(f'90 {T} eboot.bin\n'); m = now(); is_('while it runs', [do('load', id=a['id']), do('keep', name='x')], [(False, 'Close the game first. Resting in the background counts as running too.')] * 2); run('90 PPSA10001 eboot.bin\n?\n'); is_('when nobody knows', do('load', id=a['id'])[0], False); is_('nothing changed', now() == m, True); run('90 PPSA10001 eboot.bin\n91 - thing.elf\n'); yes('another game is fine', do('load', id=b['id'])[0]); is_('two again', {k: v for k, v in now().items() if k in two} == two, True); run('')
+    # Damaged slots
+    base_ = r.f(f'/data/xyral/saves/{U}-{T}/'); p = f"{base_}{a['id']}/savedata_prospero/sdimg_SGTA0002"; good = open(p, 'rb').read(); m = now(); n = len(slots()); open(p, 'wb').write(good[:-1] + bytes([good[-1] ^ 1])); is_('one wrong byte', (do('load', id=a['id']), now() == m, len(slots()) == n), ((False, 'That slot is damaged, so nothing was changed.'), True, True)); os.remove(p); is_('one is gone', (do('load', id=a['id'])[0], now() == m), (False, True)); open(p, 'wb').write(good)
+    t = f"{base_}{a['id']}/slot.txt"; text = open(t, 'rb').read()
+    for i, x in enumerate([b'', text[:len(text) // 2], text.replace(b'savedata_prospero/sdimg_SGTA0001', b'savedata_prospero/../../../../system/x'), text.replace(b'savedata_prospero/', b'elsewhere/'), text.replace(b' savedata_prospero/', b' /etc/'), text.replace(b'XYRAL SAVE 1', b'XYRAL SAVE 2'), text.replace(b'end\n', b''), rnd.randbytes(4000), text.replace(b'\nf ', b'\nf zz')]): open(t, 'wb').write(x); is_(f'odd list {i}', (do('load', id=a['id'])[0], now() == m, [y.get('damaged') for y in slots() if y['id'] == a['id']]), (False, True, [True]))
+    open(t, 'wb').write(text); yes('whole again', do('load', id=a['id'])[0]); is_('nothing got out', os.listdir(r.f('/system')), [])
+    # Links are never followed
+    m = now(); f = f'{home}/savedata_prospero/{T}/sdimg_SGTA0001'; keep = open(f, 'rb').read(); os.remove(f); os.symlink('/etc/passwd', f); is_('a link in the save', (do('keep', name='x')[0], do('load', id=b['id'])[0], os.path.islink(f)), (False, False, True)); os.remove(f); w(f, keep)
+    # Odd requests
+    for k in ({'user': '../../..'}, {'user': U + '0'}, {'title': 'PPSA0154'}, {'title': '../../../x'}, {'title': 'NPXS40000'}, {'id': '../../../..'}, {'id': ''}, {'id': 'f' * 12}): z = {'user': U, 'title': T, 'id': a['id'], **k}; is_('odd ' + repr(k), [call('save', do=x, name='n', **z)[0] for x in ('load', 'rename', 'delete')], [False] * 3)
+    is_('names', [do('keep', name=x)[0] for x in ('', '  ', '\n')], [False] * 3); is_('not UTF-8', c.do(CALL, s(f'/api/save?do=keep&user={U}&title={T}&name=%ff%fe'))[0], False); yes('a long one', do('keep', name='ü' * 90)[0]); yes('is cut between letters', set(slots()[0]['name']) == {'ü'})
+    # Rename and delete
+    yes('rename', do('rename', id=b['id'], name='New <b>name</b>')[0]); is_('new name', [x['name'] for x in slots() if x['id'] == b['id']], ['New <b>name</b>']); auto = [x for x in slots() if x['auto']][0]; do('rename', id=auto['id'], name='Mine now'); is_('one with a name stays for good', [x['auto'] for x in slots() if x['id'] == auto['id']], [False])
+    for i in range(9): put(20 + i); do('load', id=b['id'])
+    is_('only five by itself', len([x for x in slots() if x['auto']]), 5); yes('named ones stay', {a['id'], b['id'], auto['id']} <= {x['id'] for x in slots()}); yes('delete', do('delete', id=auto['id'])[0]); yes('gone', auto['id'] not in {x['id'] for x in slots()}); is_('twice', do('delete', id=auto['id']), (False, 'That slot is gone already.'))
+    # A half one from a power cut
+    w(f + '.xspart', b'half'); w(base_ + '0123456789ab.xspart/savedata_prospero/x', b'half'); yes('half ones are no save', do('keep', name='after the cut')[0]); yes('and in nobody\'s way', do('load', id=b['id'])[0]); shutil.rmtree(base_ + '0123456789ab.xspart'); is_('nothing half is left', r.left(), [])
+    # PS4 games, two users, a save that is gone
+    ok, e = do('keep', title='CUSA12345', name='ps4'); w(f'{home}/savedata/CUSA12345/sdimg_A', b'other'); w(f'{home}/savedata/CUSA12345/A.bin', b'KEY'); yes('ps4', do('load', title='CUSA12345', id=e['id'])[0]); is_('with its key', now('CUSA12345'), {'savedata/CUSA12345/sdimg_A': b'ps4', 'savedata/CUSA12345/A.bin': b'key'}); shutil.rmtree(f'{home}/savedata/CUSA12345'); is_('the save is gone, its slots are not', ([x['name'] for x in slots('CUSA12345') if not x['auto']], [x['size'] for x in call('saves')[1]['saves'] if x['title'] == 'CUSA12345']), (['ps4'], [0])); is_('and it says what to do', do('load', title='CUSA12345', id=e['id'])[1][:52], 'The PS5 has no save for this game and user right now')
+    # It is stopped in the middle, at many moments: the save is one or the other in every file, and nothing is lost.
+    big = random.Random(9).randbytes(30_000_000); f2 = f.replace('SGTA0001', 'SGTA0002'); w(f, big, 1700000900); w(f2, big[1:], 1700000900); ok, x = do('keep', name='big'); old = big[::-1]; md = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest(); new_, old_ = [[hashlib.md5(b).hexdigest() for b in (v, v[1:])] for v in (big, old)]; back = lambda: (w(f, old, 1700000901), w(f2, old[1:], 1700000901))
+    back(); t = time.time(); do('load', id=x['id']); long = time.time() - t; seen = {}
+    def moment(i):
+        # Half of them at some moment, the others right when the first file has changed places.
+        if i % 2: return time.sleep(long * (.1 + i * .06))
+        end = time.time() + 20
+        while time.time() < end:
+            if min(os.stat(f).st_ino != ino[0], os.stat(f).st_mtime == 1700000900) or os.stat(f2).st_mtime == 1700000900: return
+    for i in range(16):
+        back(); ino = [os.stat(f).st_ino]; c.send(CALL, s(q('save', do='load', user=U, title=T, id=x['id']))); moment(i); r.p.kill(); r.p.communicate(); r.start(); c = r.link(); v = [md(f), md(f2)]; yes(f'cut {i}', all(a in (n, o) for a, n, o in zip(v, new_, old_))); k = 'old' if v == old_ else 'new' if v == new_ else 'mixed'; seen[k] = seen.get(k, 0) + 1
+        if k == 'mixed': yes('the old one is in a slot', do('load', id=slots()[0]['id'])[0] and [md(f), md(f2)] == old_)
+    yes('after all that', do('load', id=x['id'])[0]); is_('it is the big one', open(f, 'rb').read() == big, True); print(f'  a load takes {long:.2f} s, stopped 16 times: {seen}'); r.stop('saves')
+
+def knock(ip, port):
+    try: socket.create_connection((ip, port), 3).close(); return True
+    except OSError: return False
+def page():
+    import threading, socketserver
+    r = Run('-asan', 19806); port = 19906; sent = []; mode = ['ok']
+    class Loader(socketserver.BaseRequestHandler):
+        def handle(self):
+            b = b''
+            if mode[0] == 'cut': self.request.close(); return
+            while (k := self.request.recv(1 << 16)): b += k
+            sent.append(b); mode[0] == 'no' and self.request.sendall(b'[elfldr.elf] Error: bad file\n'); mode[0] == 'ok' and (self.request.sendall(b'hello'), time.sleep(.2))
+    socketserver.ThreadingTCPServer.allow_reuse_address = True; srv = socketserver.ThreadingTCPServer(('127.0.0.1', 20006), Loader); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start(); r.link()
+    def ask(m, path, body=None, host=f'127.0.0.1:{port}', word=None, **h):
+        c = http.client.HTTPConnection('127.0.0.1', port, timeout=30); h = {'Host': host, **({'X-XyraL': word} if word else {}), **h}; c.request(m, path, body, h); a = c.getresponse(); b = a.read(); c.close(); return a.status, b, dict(a.getheaders())
+    st, b, h = ask('GET', '/'); word = b.decode().split('name="word" content="')[1][:32]; is_('the page', (st, len(word), set(word) <= set('0123456789abcdef')), (200, 32, True)); yes('rules', "default-src 'none'" in h['Content-Security-Policy'] and h['X-Frame-Options'] == 'DENY'); is_('its parts', [ask('GET', p)[0] for p in ('/page.js', '/page.css', '/font.woff2', '/logo.svg', '/icon.png', '/nothing', '/../etc/passwd', '/page.jsx')], [200] * 5 + [404] * 3); is_('icon', ask('GET', '/icon.png')[1][:4], b'\x89PNG')
+    is_('other hosts', [ask('GET', p, host=x)[0] for p in ('/', '/api/state') for x in ('evil.example', '127.0.0.1', f'127.0.0.1:{port}.evil.example', f'evil.example:{port}', '')], [403] * 10); is_('without the word', [ask('GET', '/api/state')[0], ask('GET', '/api/state', word='0' * 32)[0], ask('POST', '/api/tile')[0], ask('GET', '/api/state', word=word[:-1])[0], ask('GET', '/api/state', word=word + 'a')[0]], [403] * 5)
+    go = lambda m, p, body=None: (lambda a: (a[0], json.loads(a[1])))(ask(m, p, body, word=word)); is_('a change is not a GET', [ask('GET', p, word=word)[0] for p in ('/api/tile', '/api/send?path=/data/x.elf', '/api/save?do=delete')], [404] * 3); st, j = go('GET', '/api/state'); is_('state', (st, j['version'], j['firmware'], j['cpu'], j['running'], j['game'], j['tile'], j['quiet'], j['armed'], j['drives'][0]['name']), (200, '0.5', '14.40', 61, [], None, False, False, None, 'PS5'))
+    for x in (b'GARBAGE\r\n\r\n', b'GET / HTTP/1.1\r\n' + b'a: b\r\n' * 4000 + b'\r\n', b'GET ' + b'/' * 9000 + b' HTTP/1.1\r\nHost: x\r\n\r\n', b'\0' * 500, b'POST /api/get HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nX-XyraL: %s\r\nContent-Length: 99999999999999999999\r\n\r\n' % (port, word.encode()), b'GET /api/state?%'):
+        k = socket.create_connection(('127.0.0.1', port), 5); k.sendall(x); k.shutdown(socket.SHUT_WR); k.settimeout(5)
+        try:
+            while k.recv(4096): pass
+        except OSError: pass
+        k.close()
+    is_('still there', go('GET', '/api/state')[0], 200)
+    # Files
+    elf = b'\x7fELF' + random.Random(3).randbytes(3_000_000); sha = hashlib.sha256(elf).hexdigest(); up = lambda n, d, h: go('POST', q('get', name=n, sha256=h), d); is_('a download', up('My menu.elf', elf, sha), (200, {})); is_('it is there', open(r.f('/data/xyral/files/My menu.elf'), 'rb').read() == elf, True)
+    is_('not the approved one', up('b.elf', elf, '0' * 64), (400, {'error': 'That file is not the one it should be, so it was thrown away.'})); is_('not a payload', up('c.elf', b'<html>' * 50, hashlib.sha256(b'<html>' * 50).hexdigest())[0], 400); is_('odd names', [up(n, elf, sha)[0] for n in ('../x.elf', '/x.elf', 'x.txt', '.elf', '.x.elf', 'a\nb.elf', 'x\\y.elf', '', 'a' * 200 + '.elf')], [400] * 9); is_('only the one', os.listdir(r.f('/data/xyral/files')), ['My menu.elf'])
+    os.makedirs(r.f('/mnt/usb0/payloads')); open(r.f('/mnt/usb0/a.elf'), 'wb').write(elf); open(r.f('/mnt/usb0/payloads/b.ELF'), 'wb').write(elf); open(r.f('/mnt/usb0/c.txt'), 'wb').write(b'x'); open(r.f('/mnt/usb0/fake.elf'), 'wb').write(b'x' * 100); is_('files', [(x['path'], x['place']) for x in go('GET', '/api/files')[1]['files']][:1], [('/data/xyral/files/My menu.elf', 'PS5')]); is_('all of them', sorted(x['name'] for x in go('GET', '/api/files')[1]['files']), ['My menu.elf', 'a.elf', 'b.ELF', 'fake.elf'])
+    send = lambda p: go('POST', q('send', path=p)); is_('send', send('/data/xyral/files/My menu.elf'), (200, {})); is_('it arrived whole', sent == [elf], True); is_('not these', [send(p)[0] for p in ('/mnt/usb0/fake.elf', '/mnt/usb0/c.txt', '/system/x.elf', '/data/../etc/x.elf', '/data/none.elf', '')], [400] * 6); is_('nothing more was sent', len(sent), 1); mode[0] = 'no'; yes('refused', 'refused the file' in send('/mnt/usb0/a.elf')[1]['error']); mode[0] = 'cut'; send('/mnt/usb0/a.elf'); mode[0] = 'ok'; srv.shutdown(); srv.server_close(); yes('no loader', 'not running on port 20006' in send('/mnt/usb0/a.elf')[1]['error']); srv = socketserver.ThreadingTCPServer(('127.0.0.1', 20006), Loader); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start()
+    is_('drop', [go('POST', q('drop', path=p))[0] for p in ('/mnt/usb0/a.elf', '/data/xyral/files/../saves', '/data/xyral/files/', '/data/xyral/files', '/data/xyral/files/My menu.elf')], [400] * 4 + [200])
+    # When the game starts
+    run = lambda x: open(r.root + '.programs', 'w').write(x); sent.clear(); r.said(); arm = lambda **a: go('POST', q('arm', **a)); is_('armed', arm(path='/mnt/usb0/a.elf', title=T, wait=1), (200, {})); is_('waits', go('GET', '/api/state')[1]['armed'], {'path': '/mnt/usb0/a.elf', 'title': T}); run('5 PPSA10001 eboot.bin\n'); time.sleep(1.5); is_('not for another game', len(sent), 0); run(f'5 {T} eboot.bin\n6 - kstuff.elf\n7 - Söme "x".elf\n'); time.sleep(.7); is_('not at once', len(sent), 0); time.sleep(1.8); is_('then it goes', (sent == [elf], r.said()), (True, ['say XyraL sent it. Have fun.'])); j = go('GET', '/api/state')[1]; is_('what runs', (j['running'], j['game'], j['armed']), (['kstuff.elf', 'Söme "x".elf'], {'title': T}, None))
+    arm(path='/mnt/usb0/a.elf', title='PPSA99999'); is_('stop waiting', (arm(), go('GET', '/api/state')[1]['armed']), ((200, {}), None)); is_('odd', [arm(path='/mnt/usb0/a.elf', title='x')[0], arm(path='/system/a.elf', title=T)[0]], [400, 400])
+    # The icon, the setting, opening it
+    is_('icon', (go('POST', '/api/tile'), r.said(), go('GET', '/api/state')[1]['tile']), ((200, {}), ['tile XYRL00001 /user/app/'], True)); j = json.load(open(r.f('/user/app/XYRL00001/sce_sys/param.json'))); is_('it opens the page', (j['deeplinkUri'], j['titleId']), (f'http://127.0.0.1:{port}/', 'XYRL00001')); r.set('tile', 5); is_('refused', (go('POST', '/api/tile')[0], go('GET', '/api/state')[1]['tile']), (400, False)); is_('quiet', (go('POST', '/api/quiet?do=on')[0], go('GET', '/api/state')[1]['quiet'], go('POST', '/api/quiet?do=off')[0], go('POST', '/api/quiet?do=off')[0], go('GET', '/api/state')[1]['quiet']), (200, True, 200, 200, False)); r.said(); is_('from the PC', (r.link().do(CALL, s('/api/open')), r.said()), ((True, b'{}'), [f'open http://127.0.0.1:{port}/']))
+    is_('the other port is on the network', knock('127.0.0.2', r.port), True); is_('the page is not on the network', (knock('127.0.0.1', port), knock('127.0.0.2', port)), (True, False))
+    # Without a PC: a second one only opens the page of the first, and one with a key takes over.
+    def more(key): return subprocess.Popen([r.bin, str(r.port), r.root, key.hex(), str(port), '20006'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    p = more(bytes(32)); is_('opens the one that runs', (p.wait(20), r.said(), r.p.poll()), (0, [f'open http://127.0.0.1:{port}/'], None)); r.stop('page')
+    r = Run('-asan', 19806); r.p.send_signal(signal.SIGTERM); r.p.communicate(); r.start(bytes(32)); time.sleep(1.2); is_('alone it opens its page', r.said(), [f'open http://127.0.0.1:{port}/']); is_('and no PC gets in', [Link(r.port).hello[0], Link(r.port, bytes(32)).hello[0]], [False, False]); is_('only on the PS5', (knock('127.0.0.1', r.port), knock('127.0.0.2', r.port)), (True, False))
+    old = r.p; p = more(KEY); is_('makes room', old.wait(20), 0); r.p = p; time.sleep(1); is_('for the one with a key', Link(r.port).hello[0], True); st, b, h = ask('GET', '/'); is_('with its page', st, 200); yes('no page opens by itself', r.said() == []); r.stop('page 2')
+
+import atexit; atexit.register(lambda: [x.p.poll() is None and x.p.kill() for x in RUNS])
+for w in WHICH: {'base': base, 'zip': zips, 'fan': fan, 'race': race, 'saves': saves, 'page': page}[w]()
 print(f'{right} right, {wrong} wrong'); sys.exit(wrong > 0)

@@ -21,10 +21,9 @@ async function paint(cv, w, h) {
   if (st.dim) { c.fillStyle = `rgba(4,2,10,${st.dim / 100})`; c.fillRect(0, 0, w, h); }
 }
 
-export default {
-  id: 'looks', label: 'Looks',
-  view(el) {
-    const cv = h('canvas'), tv = h('div.tv', cv), ctl = h('aside.panel.ctl'), pre = h('div.presets'); el.append(h('div.col', h('div.top', h('div', h('h1', 'Looks'), h('p', 'Make a background or an icon for your PS5, and see it before it goes over.'))), tv, pre), ctl);
+/** The second half of the Themes tab: a picture or an icon for one game. */
+export function pictures(el, sw) {
+    const cv = h('canvas'), tv = h('div.tv', cv), ctl = h('aside.panel.ctl'), pre = h('div.presets'); el.append(h('div.col', h('div.top', h('div', h('h1', 'Themes'), h('p', 'A background or an icon for one game, or for the PS5, with Home Screen Manager.'))), sw, tv, pre), ctl);
     const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => file.files[0] && run(() => takePicture(file.files[0])) }); el.append(file); let n = 0;
     const show = async () => { const my = ++n, t = document.createElement('canvas'); await paint(t, st.kind === 'bg' ? 1280 : 640, st.kind === 'bg' ? 720 : 640); if (my !== n) return; cv.width = t.width; cv.height = t.height; cv.getContext('2d').drawImage(t, 0, 0); };
     const out = async send => {
@@ -53,5 +52,4 @@ export default {
     cv.onpointermove = e => { if (!d) return; const r = cv.getBoundingClientRect(), i = st.img, w = r.width, hh = r.height, k = Math.max(w / i.naturalWidth, hh / i.naturalHeight) * st.zoom, ox = w - i.naturalWidth * k, oy = hh - i.naturalHeight * k; if (Math.abs(ox) > 1) st.x = Math.min(1, Math.max(0, d[2] + (e.clientX - d[0]) / ox)); if (Math.abs(oy) > 1) st.y = Math.min(1, Math.max(0, d[3] + (e.clientY - d[1]) / oy)); show(); };
     cv.onpointerup = cv.onpointercancel = () => d = null;
     redraw(true); let was = S.status?.ftp; const off = [on('status', () => { if (was !== S.status?.ftp) { was = S.status?.ftp; side(); } }), on('index', side)]; return () => { redraw = () => { }; off.forEach(f => f()); };
-  }
-};
+}

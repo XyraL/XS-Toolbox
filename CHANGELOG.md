@@ -1,5 +1,37 @@
 # Changelog
 
+## v1.4.0
+
+### Themes for the whole PS5
+
+- **A new Themes tab**, in place of Looks: colours, backgrounds with a picture or a video, the game row, the frame, the top bar, text, menus, Settings, and what the page of a game shows
+- **You see it before it goes over**, on Home, in the Options menu, on a game page and in Settings. Click anything on the picture to change it
+- One click paints everything in two colours. Undo with `Ctrl+Z`
+- Comes with Iced Out, Vice Nights and Liquid Chrome. Opens and saves `.ztheme` files
+- The theme tool on the PS5 is XyraL Themes, a modified version of ZhiThemes by Zhi. On firmware 14.00 and newer it looks first, and stops when the PS5 hides the code it needs
+- **Something went wrong?** fetches the tool's log and explains it
+- Backgrounds and icons for one game are now under **Behind one game**
+
+### XyraL on the PS5 itself
+
+- **A page that opens on your PS5**, made for the controller: mod menus, the community, your saves and your payloads
+- Sends a menu right away, or when its game starts. No PC needed while you use it
+- Open it from Home, or start it without a PC with `xyral-ps5.elf`
+- Can put an icon on the home screen
+
+### Save slots
+
+- **Keep several saves of one game on the PS5** and switch between them, in the app or on the PS5
+- The save you have now is kept first, each time you load another one
+- Refuses while the game runs, and never deletes a save file
+
+### Changed
+
+- You can give the save copies on your PC a name
+- On the Games page, messages no longer cover the buttons of a game
+- Putting a copy back no longer deletes save files that came later, and it stops before changing anything if the PS5 lacks a file of that copy
+- The XyraL Helper is now version 0.5. The app offers to update it
+
 ## v1.3.0
 
 ### Community

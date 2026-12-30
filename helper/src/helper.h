@@ -6,11 +6,12 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-#define VERSION "0.4"
+#define VERSION "0.5"
 #define PORT 9855
+#define PAGE_PORT 9856
 #define MAXPATH 1024
 
-enum { INFO = 1, PUT, GET, WALK, COPY, MOVE, HASH, UNZIP, DEL, MKDIR, POWER, FAN, INSTALL, QUIT, FORGET, REMOTE, OK = 100, ERR, PROGRESS, DATA };
+enum { INFO = 1, PUT, GET, WALK, COPY, MOVE, HASH, UNZIP, DEL, MKDIR, POWER, FAN, INSTALL, QUIT, FORGET, REMOTE, CALL, OK = 100, ERR, PROGRESS, DATA };
 
 /* One connection. The reason of a failure is kept in why, in words for the user. */
 typedef struct {
@@ -18,9 +19,12 @@ typedef struct {
   char why[400];
   uint64_t at, of; /* progress */
   int64_t told;
+  int page; /* asked by the page on the PS5, which looks at the progress by itself */
 } conn;
 
 extern atomic_int quitting, working;
+extern _Atomic uint64_t job_at, job_of; /* how far the page's job is */
+struct stat;
 
 /* main.c */
 int fail(conn *c, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
@@ -47,6 +51,31 @@ int real(char out[MAXPATH * 2], const char *path);
 int room(conn *c, const char *dir, uint64_t need);
 int remove_tree(conn *c, const char *path);
 int write_all(int fd, const void *b, size_t n);
+typedef int (*seen)(void *who, const char *path, const char *rel, const struct stat *st, int after);
+int each_in(conn *c, const char *path, seen f, void *who); /* everything below path, links not followed */
+int copy_file(conn *c, const char *from, const char *to, const char *rel, const struct stat *st);
+int same_file(conn *c, const char *x, const char *y, const char *rel);
+
+/* text.c: answers for the page and the Toolbox, as JSON */
+typedef struct { char *b; size_t n, have; int bad; } out;
+void add(out *o, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+void add_text(out *o, const char *s);              /* with the quotes */
+int add_game(out *o, const char *title);           /* ,"name":..,"version":.. of an installed game */
+int tidy(conn *c, char *to, size_t n, const char *from); /* a name somebody typed */
+int read_small(const char *path, char *b, size_t n); /* its length, or -1 */
+
+/* saves.c */
+int is_user(const char *s);
+int is_title(const char *s);
+int saves_list(conn *c, out *o);
+int saves_keep(conn *c, const char *user, const char *title, const char *name, out *o);
+int saves_load(conn *c, const char *user, const char *title, const char *id, out *o);
+int saves_rename(conn *c, const char *user, const char *title, const char *id, const char *name);
+int saves_delete(conn *c, const char *user, const char *title, const char *id);
+
+/* page.c */
+int page_start(int port, int loader);
+int api(conn *c, const char *target, out *o); /* one request, like /api/state */
 
 /* unzip.c, inflate.c */
 int f_unzip(conn *c, const char *from, const char *to);
@@ -74,6 +103,12 @@ int sys_fan(int set, uint8_t b[32]);
 int sys_power(conn *c, int how); /* 1 rest, 2 restart, 3 off */
 int sys_install(conn *c, const char *url, uint32_t *code);
 int sys_forget(conn *c, const char *path, uint32_t *code);
+int sys_open(conn *c, const char *url);   /* the PS5's own browser */
+int sys_tile(conn *c, const char *title, const char *dir);
+void sys_say(const char *text);           /* a message on the PS5's screen */
+void sys_firmware(char out[8]);           /* 14.40, or nothing */
+typedef int (*program)(void *who, int pid, const char *title, const char *name);
+int sys_programs(program f, void *who);   /* 0, or -1 when the PS5 does not say */
 
 /* Remote play. on: the setting of the PS5. allowed: the one of this user, -1 when this PS5 has no such setting. */
 typedef struct { int user, on, allowed; char name[64]; uint8_t id[8]; uint32_t pin; } remote_state;

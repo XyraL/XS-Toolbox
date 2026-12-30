@@ -1,0 +1,409 @@
+diff --git a/src/source/libonion_detour/source/trampoline_arena.cpp b/src/source/libonion_detour/source/trampoline_arena.cpp
+index 0650e5c..2badf03 100644
+--- a/src/source/libonion_detour/source/trampoline_arena.cpp
++++ b/src/source/libonion_detour/source/trampoline_arena.cpp
+@@ -72,11 +72,17 @@ TrampolineArena::Mapping *TrampolineArena::map_near(uintptr_t target) noexcept {
+     for (const uintptr_t hint : hints) {
+       if (step != 0 && hint == 0)
+         continue;
+-      const int map_prot = protect_ ? (PROT_READ | PROT_WRITE | PROT_EXEC)
+-                                    : (PROT_READ | PROT_WRITE);
+-      void *mapped = mmap(reinterpret_cast<void *>(hint), mapping_length,
+-                          map_prot,
+-                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++      void *mapped = MAP_FAILED;
++      if (protect_)
++        mapped = mmap(reinterpret_cast<void *>(hint), mapping_length,
++                      PROT_READ | PROT_WRITE | PROT_EXEC,
++                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++      /* 14.xx can refuse RWX here: take RW, protect_() then makes it
++         executable through the kernel (from KacperFR/ZhiThemes-14xx). */
++      if (mapped == MAP_FAILED)
++        mapped = mmap(reinterpret_cast<void *>(hint), mapping_length,
++                      PROT_READ | PROT_WRITE,
++                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+       if (mapped == MAP_FAILED)
+         continue;
+ 
+diff --git a/src/source/shellui/include/zt_brand.hpp b/src/source/shellui/include/zt_brand.hpp
+index cab8eed..afc8762 100644
+--- a/src/source/shellui/include/zt_brand.hpp
++++ b/src/source/shellui/include/zt_brand.hpp
+@@ -11,9 +11,12 @@ keep the author attribution).  */
+    One place to change them. */
+ #pragma once
+ 
+-#define ZT_NAME "ZhiThemes"
+-#define ZT_AUTHOR "Zhi"
+-#define ZT_VERSION "0.1.1-alpha"
++/* XyraL Themes: a modified ZhiThemes for firmware 14.xx. NOTICE asks that
++   "ZhiThemes by Zhi" stays in the notification, the editor and the logs. */
++#define ZT_NAME "XyraL Themes"
++#define ZT_CREDIT "modified ZhiThemes by Zhi"
++#define ZT_AUTHOR "XyraL (" ZT_CREDIT ")"
++#define ZT_VERSION "0.1-test2"
+ #define ZT_BUILD 451
+ #define ZT_STR2(x) #x
+ #define ZT_STR(x) ZT_STR2(x)
+diff --git a/src/source/shellui/src/zt_update.cpp b/src/source/shellui/src/zt_update.cpp
+index 691eb2b..f7b76c3 100644
+--- a/src/source/shellui/src/zt_update.cpp
++++ b/src/source/shellui/src/zt_update.cpp
+@@ -189,7 +189,14 @@ void state_set(std::initializer_list<std::pair<const char *, std::string>> keys)
+   write_text(upd("state.txt"), out);
+ }
+ 
+-bool auto_on() { return kv(state_text(), "auto_check") != "off"; }
++/* XyraL Themes: latest.json is Zhi's and only knows ZhiThemes' own releases,
++   which stop at firmware 13.60; installing one would replace this build. So
++   this build never checks or installs by itself. */
++constexpr bool kOwnUpdates = false;
++constexpr const char *kNoUpdates =
++    "New versions of XyraL Themes are on github.com/XyraL. This build does not update by itself.";
++
++bool auto_on() { return kOwnUpdates && kv(state_text(), "auto_check") != "off"; }
+ 
+ /* the text that is signed: every field of latest.json but "sig" */
+ std::string signed_text(const Latest &l) {
+@@ -519,6 +526,8 @@ void zt_update_start() {
+     return;
+   zt_mkdirs(ZT_UPD);
+   unlink(upd("staged.elf.part").c_str());
++  if (!kOwnUpdates)
++    return;
+   pthread_t t;
+   if (pthread_create(&t, nullptr, auto_thread, nullptr) == 0)
+     pthread_detach(t);
+@@ -563,6 +572,10 @@ std::string zt_update_json() {
+ std::string zt_update_cmd(const std::string &cmd) {
+   zt_logl('A', "update: %s", cmd.c_str());
+   zt_mkdirs(ZT_UPD);
++  if (!kOwnUpdates && cmd != "dismiss") {
++    zt_menu_notify(kNoUpdates);
++    return kNoUpdates;
++  }
+   if (cmd == "check")
+     return run_job("check");
+   if (cmd == "install")
+diff --git a/src/source/zhithemes/CMakeLists.txt b/src/source/zhithemes/CMakeLists.txt
+index 3c5afba..7f15316 100644
+--- a/src/source/zhithemes/CMakeLists.txt
++++ b/src/source/zhithemes/CMakeLists.txt
+@@ -12,10 +12,10 @@ set(D_SRC ${D_CWD}/source)
+ 
+ add_executable(${PROJECT_NAME})
+ if(ZT_DIAG)
+-	set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "ZhiThemes-diag.elf")
++	set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "XyraL-Themes-diag.elf")
+ 	target_compile_definitions(${PROJECT_NAME} PRIVATE ZT_DIAG=1)
+ else()
+-	set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "ZhiThemes.elf")
++	set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "XyraL-Themes.elf")
+ endif()
+ 
+ target_compile_options(${PROJECT_NAME} PUBLIC
+@@ -31,7 +31,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -gfull -gdwarf-2")
+ set(CMAKE_C_FLAGS_RELEASE "-Os -DNDEBUG")
+ set(CMAKE_CXX_FLAGS_RELEASE "-Os -DNDEBUG")
+ 
+-target_sources(${PROJECT_NAME} PRIVATE ${D_SRC}/main.cpp ${D_SRC}/embedded_module.c)
++target_sources(${PROJECT_NAME} PRIVATE ${D_SRC}/main.cpp ${D_SRC}/home_code.cpp ${D_SRC}/embedded_module.c)
+ set_source_files_properties(${D_SRC}/embedded_module.c PROPERTIES
+ 	OBJECT_DEPENDS "${ONIONHEN_OUT_BIN}/zt_shellui.elf")
+ target_compile_definitions(${PROJECT_NAME} PRIVATE
+diff --git a/src/source/zhithemes/source/home_code.cpp b/src/source/zhithemes/source/home_code.cpp
+new file mode 100644
+index 0000000..7bbabae
+--- /dev/null
++++ b/src/source/zhithemes/source/home_code.cpp
+@@ -0,0 +1,145 @@
++/* XyraL Themes, see home_code.hpp. The hidden test is the one of XyraL
++   YouTube AdBlock (injector/main.cpp). */
++#include "home_code.hpp"
++
++#include <ps5/kernel.h>
++#include <ps5/mdbg.h>
++
++#include <stddef.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/mman.h>
++#include <sys/sysctl.h>
++#include <sys/types.h>
++#include <sys/user.h>
++
++#include <algorithm>
++#include <vector>
++
++namespace {
++
++struct Range {
++  uint64_t start;
++  uint64_t end;
++};
++
++struct Module {
++  uint64_t base;
++  uint64_t size;
++  std::string name;
++};
++
++std::vector<Range> code_of(pid_t pid) {
++  int query[] = {CTL_KERN, KERN_PROC, KERN_PROC_VMMAP, pid};
++  size_t size = 0;
++  if (sysctl(query, 4, nullptr, &size, nullptr, 0) != 0 || size == 0)
++    return {};
++  std::vector<uint8_t> data(size + size / 4); /* more may be mapped meanwhile */
++  size = data.size();
++  if (sysctl(query, 4, data.data(), &size, nullptr, 0) != 0)
++    return {};
++  std::vector<Range> ranges;
++  constexpr size_t needed = offsetof(kinfo_vmentry, kve_protection) + sizeof(int);
++  for (size_t at = 0; at + needed <= size;) {
++    const auto *entry = reinterpret_cast<const kinfo_vmentry *>(data.data() + at);
++    if (entry->kve_structsize < static_cast<int>(needed))
++      break;
++    if (entry->kve_protection & PROT_EXEC)
++      ranges.push_back({entry->kve_start, entry->kve_end});
++    at += static_cast<size_t>(entry->kve_structsize);
++  }
++  return ranges;
++}
++
++/* the same list and places that the SDK's kernel_dynlib_* functions read */
++std::vector<Module> modules_of(pid_t pid) {
++  constexpr intptr_t kListInProcess = 0x3e8;
++  std::vector<Module> modules;
++  const intptr_t process = kernel_get_proc(pid);
++  uint64_t at = 0;
++  if (!process || kernel_copyout(process + kListInProcess, &at, sizeof at) != 0 || !at ||
++      kernel_copyout(static_cast<intptr_t>(at), &at, sizeof at) != 0)
++    return modules;
++  for (int i = 0; i < 1024 && (at >> 48) == 0xffff; ++i) {
++    uint64_t raw[8] = {}; /* next, path, ..., 0x30 base, 0x38 size */
++    if (kernel_copyout(static_cast<intptr_t>(at), raw, sizeof raw) != 0)
++      break;
++    char path[257] = {};
++    if ((raw[1] >> 48) == 0xffff) {
++      for (size_t done = 0; done + 1 < sizeof path; done += 16)
++        if (kernel_copyout(static_cast<intptr_t>(raw[1] + done), path + done, 16) != 0 ||
++            memchr(path + done, 0, 16))
++          break;
++    }
++    const char *slash = strrchr(path, '/');
++    if (raw[6] && raw[7])
++      modules.push_back({raw[6], raw[7], slash ? slash + 1 : path});
++    at = raw[0];
++  }
++  return modules;
++}
++
++bool is_hidden(pid_t pid, const Range &code) {
++  constexpr size_t kSample = 0x100;
++  constexpr int kPlaces = 8;
++  for (int i = 0; i < kPlaces; ++i) {
++    const uint64_t at = code.start + (code.end - code.start) / kPlaces * static_cast<uint64_t>(i);
++    uint8_t first[kSample];
++    uint8_t second[kSample];
++    memset(first, 0xcc, kSample);
++    memset(second, 0x33, kSample);
++    if (mdbg_copyout(pid, static_cast<intptr_t>(at), first, kSample) != 0 ||
++        mdbg_copyout(pid, static_cast<intptr_t>(at), second, kSample) != 0 ||
++        memcmp(first, second, kSample) != 0)
++      continue;
++    if (std::any_of(first, first + kSample, [](uint8_t byte) { return byte != 0; }))
++      return false;
++  }
++  return true;
++}
++
++} // namespace
++
++HomeCode look_at_home_code(pid_t pid, const std::function<void(const std::string &)> &log) {
++  const auto modules = modules_of(pid);
++  const auto code = code_of(pid);
++  int looked = 0;
++  int hidden = 0;
++  int others = 0;
++  for (const Module &module : modules) {
++    /* the two that get hooks, and a few of another kind to compare with */
++    const bool hooked = module.name.find("PUI") != std::string::npos;
++    if (!hooked && (module.name.find("mono") == std::string::npos &&
++                    module.name.find("libkernel") == std::string::npos))
++      continue;
++    if (!hooked && ++others > 4)
++      continue;
++    for (const Range &range : code) {
++      if (range.start < module.base || range.start >= module.base + module.size)
++        continue;
++      const bool locked = is_hidden(pid, range);
++      char line[256];
++      snprintf(line, sizeof line, "home code: %s 0x%lx size 0x%lx %s", module.name.c_str(),
++               static_cast<unsigned long>(range.start), static_cast<unsigned long>(range.end - range.start),
++               locked ? "HIDDEN" : "readable");
++      log(line);
++      if (hooked) {
++        ++looked;
++        hidden += locked;
++      }
++    }
++  }
++  char line[160];
++  snprintf(line, sizeof line, "home code: %zu modules, %zu code parts, %d looked at, %d hidden",
++           modules.size(), code.size(), looked, hidden);
++  log(line);
++  if (looked == 0) {
++    std::string names; /* so the next build can look for the right one */
++    for (const Module &module : modules)
++      if (names.size() < 1500)
++        names += module.name + " ";
++    log("home code: modules: " + names);
++  }
++  return looked == 0 ? HomeCode::unknown : hidden > 0 ? HomeCode::hidden : HomeCode::readable;
++}
+diff --git a/src/source/zhithemes/source/home_code.hpp b/src/source/zhithemes/source/home_code.hpp
+new file mode 100644
+index 0000000..9ab91b5
+--- /dev/null
++++ b/src/source/zhithemes/source/home_code.hpp
+@@ -0,0 +1,15 @@
++/* XyraL Themes: looks at the Home screen's code before anything is changed.
++   Firmware 14.xx can hide the code of Sony's own programs: the debugger then
++   says that a read worked, but copies nothing or zeros. A hook written over
++   code nobody can read takes the Home screen down, so the payload stops here
++   instead. This only reads. */
++#pragma once
++
++#include <sys/types.h>
++
++#include <functional>
++#include <string>
++
++enum class HomeCode { readable, hidden, unknown };
++
++HomeCode look_at_home_code(pid_t pid, const std::function<void(const std::string &)> &log);
+diff --git a/src/source/zhithemes/source/main.cpp b/src/source/zhithemes/source/main.cpp
+index b86abae..68a3c5d 100644
+--- a/src/source/zhithemes/source/main.cpp
++++ b/src/source/zhithemes/source/main.cpp
+@@ -54,6 +54,7 @@ later version. See LICENSE and NOTICE.  */
+ #include <utility>
+ 
+ #include "../../shellui/include/zt_brand.hpp"
++#include "home_code.hpp"
+ 
+ extern "C" {
+ bool Inject_Toolbox(int pid, uint8_t *elf);
+@@ -573,7 +574,7 @@ bool wait_browser_closed(const char *when) {
+     return true;
+   logf("%s: the web browser is open (%s); waiting until it is closed before injecting", when,
+        open_now);
+-  notify("ZhiThemes will load when you leave the payload manager.");
++  notify(ZT_NAME " will load when you leave the payload manager.");
+   const long long t0 = now_ms();
+   for (int i = 0; browser_process(); ++i) {
+     usleep(250 * 1000);
+@@ -664,6 +665,19 @@ void log_processes() {
+   logf("diag: %d processes", count);
+ }
+ 
++/* firmware 14.xx can hide the Home screen's code (home_code.hpp). Not known
++   there means no as well: a theme is not worth a crash */
++bool home_code_ok(pid_t shellui) {
++  const HomeCode code = look_at_home_code(shellui, [](const std::string &line) { logf("%s", line.c_str()); });
++  if (code == HomeCode::readable || kernel_get_fw_version() < 0x14000000)
++    return true;
++  logf("home code: %s, nothing was changed", code == HomeCode::hidden ? "HIDDEN" : "NOT FOUND");
++  notify(code == HomeCode::hidden
++             ? ZT_NAME ": this firmware hides the Home screen's code, so themes cannot load. Nothing was changed."
++             : ZT_NAME ": the Home screen's code was not found. Nothing was changed.");
++  return false;
++}
++
+ /* returns the injection number in this ShellUI (0 = failed) */
+ int inject(pid_t shellui) {
+   logf("ShellUI pid %d up for %ld s; injecting", shellui, shellui_age(shellui));
+@@ -1125,6 +1139,8 @@ int main() {
+       return 1;
+     }
+   }
++  if (!home_code_ok(shellui))
++    return 1;
+   if (!replace_running_module()) {
+     notify("ZhiThemes: an older theme (OnionHEN) is active.\n"
+            "Reboot without it, then send ZhiThemes again.");
+@@ -1153,8 +1169,8 @@ int main() {
+     loading = "ZhiThemes is off (PS5 default): Options on a tile > ZhiThemes to pick a theme";
+   else
+     loading = "Now loading " + current_theme();
+-  notify("%sWelcome to ZhiThemes %s by %s! \xF0\x9F\x8E\xA8\nOpen %s:%d to manage your themes.\n%s%s",
+-         updated.empty() ? "" : "Updated! ", ZT_VERSION, ZT_AUTHOR, ip.empty() ? "the console's IP" : ip.c_str(), kPort,
++  notify("%s" ZT_NAME " %s is on! (" ZT_CREDIT ") \xF0\x9F\x8E\xA8\nOpen %s:%d to manage your themes.\n%s%s",
++         updated.empty() ? "" : "Updated! ", ZT_VERSION, ip.empty() ? "the console's IP" : ip.c_str(), kPort,
+          loading.c_str(), extra);
+   if (ZT_DIAG)
+     notify("ZhiThemes DIAGNOSTIC build: everything goes to /data/ZhiThemes/Logs and Dumps.\n"
+diff --git a/theme/editor.html b/theme/editor.html
+index 18f6709..5c38b94 100644
+--- a/theme/editor.html
++++ b/theme/editor.html
+@@ -598,7 +598,7 @@
+ <body>
+ <div class="top">
+ <header>
+-  <div class="brand"><img class="logo" id="brandLogo" alt=""><h1>ZhiThemes <span>· PS5 theme editor · by Zhi</span></h1></div>
++  <div class="brand"><img class="logo" id="brandLogo" alt=""><h1>XyraL Themes <span>· ZhiThemes by Zhi</span></h1></div>
+   <div id="themeTitleBox"><div id="themeTitle" title="The theme in use. To change its name: Theme ▾ → Rename">…</div></div><span class="grow"></span>
+   <span id="fwinfo" title="PS5 firmware and ZhiThemes version"></span>
+   <div id="updWrap" hidden><button id="updPill" title="ZhiThemes update"></button><div id="updPanel"></div></div>
+@@ -2944,7 +2944,7 @@
+         setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+         rmsg.textContent = 'saved: ' + a.download + ' (' + fmtSize(t.length) + ')';
+         /* where to send it: a GitHub issue with the file attached */
+-        var issues = ((sysInfo && sysInfo.home) || 'https://github.com/itsRealZhi/ZhiThemes').replace(/\/$/, '') + '/issues/new';
++        var issues = 'https://github.com/XyraL/XS-Toolbox/issues/new'; /* this build's problems, and not Zhi's   */
+         rdone.innerHTML = 'Now open an issue on GitHub: <a target="_blank" rel="noopener"></a> — say in a line what ' +
+           'happened and <b>attach</b> the file <b></b> (drag it into the issue).';
+         rdone.querySelector('a').href = issues;
+@@ -2958,7 +2958,7 @@
+ 
+     var dsec = document.createElement('section');
+     dsec.className = 'section';
+-    dsec.innerHTML = '<h2>Debug mode</h2><p class="tip">Everything goes to one file, <b>zhithemes.log</b>: every session ' +
++    dsec.innerHTML = '<h2>Debug mode</h2><p class="tip">XyraL Themes, a modified version of <b>ZhiThemes by Zhi</b>. Everything goes to one file, <b>zhithemes.log</b>: every session ' +
+       'one after the other (about the last 16 MB), each starting with the firmware, the ZhiThemes version and the theme. ' +
+       'A session that did not end cleanly is marked <b>CRASHED</b> at the next start (or, when the PS5 was switched off or restarted, ' +
+       'with a warning that says so). Each line has its time (UTC) and a ' +
+@@ -8038,15 +8038,16 @@
+     var info = sysInfo || {};
+     var sec = document.createElement('section');
+     sec.className = 'section';
+-    sec.innerHTML = '<h2>About ZhiThemes</h2>' +
+-      '<div class="card about"><img class="aboutlogo" alt="ZhiThemes logo"><div class="key">ZhiThemes <span class="ver"></span></div>' +
+-      '<p>Custom themes for the PS5 Home screen, made by <b>Zhi</b>.</p>' +
++    sec.innerHTML = '<h2>About XyraL Themes</h2>' +
++      '<div class="card about"><img class="aboutlogo" alt="ZhiThemes logo"><div class="key">XyraL Themes <span class="ver"></span></div>' +
++      '<p>XyraL\'s modified build of <b>ZhiThemes by Zhi</b> for PS5 firmware 14.xx. The theme engine is Zhi\'s work; please send problems with this build to XyraL, not to Zhi.</p>' +
++      '<p>Custom themes for the PS5 Home screen. Original by <b>Zhi</b>, 14.xx build by <b>XyraL</b>.</p>' +
+       '<p>Change the tiles (square or vertical covers), the focus frame, fonts, colours, wallpapers (images or .mp4 ' +
+       'video), game folders, custom covers and backgrounds per game, the Settings and Trophies screens, and more. ' +
+       'Nothing is written to the system: everything happens in memory, and a reboot puts the stock PS5 back.</p>' +
+       '<p>Share your theme with <b>Download</b> (one <b>.ztheme</b> file with its wallpaper, icons and fonts); ' +
+       'others add it with <b>Install</b> (it becomes a theme of its own; switch themes with the <b>Theme</b> button). Folders and custom tiles always stay with each person.</p>' +
+-      '<p class="hint">Alpha version, tested on PS5 firmware 9.60. Problems or another firmware? Use the <b>Logs</b> ' +
++      '<p class="hint">Test version for PS5 firmware 14.40. Problems? Use the <b>Logs</b> ' +
+       'tab and send the debug log.</p></div>';
+     sec.querySelector('.aboutlogo').src = LOGO_URI;
+     var ver = sec.querySelector('.ver');
+@@ -8054,8 +8055,8 @@
+     var links = document.createElement('div');
+     links.className = 'sysgrid';
+     links.style.marginTop = '10px';
+-    [['GitHub', 'Source code, releases, documentation and issues', info.home],
+-     ['Ko-fi', 'Like ZhiThemes? You can support it here', info.kofi]].forEach(function (l) {
++    [['GitHub', 'The original ZhiThemes by Zhi', info.home],
++     ['Ko-fi', 'Like ZhiThemes? You can support Zhi here', info.kofi]].forEach(function (l) {
+       var d = document.createElement('div');
+       d.className = 'card';
+       d.innerHTML = '<div class="key"></div><div class="hint"></div><div class="link"></div>';

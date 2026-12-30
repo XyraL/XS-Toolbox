@@ -98,8 +98,18 @@ namespace XyraL.Toolbox
         static readonly Dictionary<string, string> Types = new Dictionary<string, string>
         {
             [".html"] = "text/html; charset=utf-8", [".css"] = "text/css; charset=utf-8", [".js"] = "text/javascript; charset=utf-8", [".json"] = "application/json",
-            [".woff2"] = "font/woff2", [".webp"] = "image/webp", [".jpg"] = "image/jpeg", [".png"] = "image/png", [".svg"] = "image/svg+xml"
+            [".woff2"] = "font/woff2", [".webp"] = "image/webp", [".jpg"] = "image/jpeg", [".png"] = "image/png", [".svg"] = "image/svg+xml", [".mp4"] = "video/mp4", [".ttf"] = "font/ttf", [".otf"] = "font/otf"
         };
+
+        /// <summary>A video is handed over in pieces, the way a player asks for it.</summary>
+        void Film(string file, CoreWebView2WebResourceRequestedEventArgs e)
+        {
+            var all = new FileInfo(file).Length; long from = 0; var m = System.Text.RegularExpressions.Regex.Match(e.Request.Headers.Contains("Range") ? e.Request.Headers.GetHeader("Range") : "", @"\Abytes=(\d{1,15})-(\d{0,15})\z");
+            if (m.Success) from = long.Parse(m.Groups[1].Value); if (from >= all) { e.Response = _env.CreateWebResourceResponse(null, 416, "Range Not Satisfiable", "Content-Range: bytes */" + all); return; }
+            var to = m.Success && m.Groups[2].Value != "" ? Math.Min(all - 1, long.Parse(m.Groups[2].Value)) : all - 1; to = Math.Min(to, from + (4 << 20) - 1); if (to < from) to = from; var b = new byte[to - from + 1]; int at = 0, n;
+            using (var s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { s.Position = from; while (at < b.Length && (n = s.Read(b, at, b.Length - at)) > 0) at += n; }
+            e.Response = _env.CreateWebResourceResponse(new MemoryStream(b, 0, at), 206, "Partial Content", $"Content-Type: video/mp4\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nAccept-Ranges: bytes\r\nContent-Range: bytes {from}-{from + at - 1}/{all}");
+        }
 
         /// <summary>The window only ever sees files from inside the app and the saved game icons. It has no way to the internet itself.</summary>
         void Serve(object o, CoreWebView2WebResourceRequestedEventArgs e)
@@ -118,11 +128,16 @@ namespace XyraL.Toolbox
                     var f = Path.Combine(Program.Home, "pics", Files.SafeName(path.Substring(5)) + ".pic");
                     if (File.Exists(f)) { b = File.ReadAllBytes(f); type = Community.TypeOf(b); }
                 }
+                else if (path.StartsWith("theme/") && path.IndexOf('/', 6) is var cut && cut > 0)
+                {
+                    var f = _bridge.ThemeFile(path.Substring(6, cut - 6), path.Substring(cut + 1)); if (f != null && f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)) { Film(f, e); return; }
+                    if (f != null) b = File.ReadAllBytes(f);
+                }
                 else b = Program.Resource("ui/" + path);
             }
             if (type == null) Types.TryGetValue(Path.GetExtension(path).ToLowerInvariant(), out type);
             var h = "Content-Type: " + (type ?? "application/octet-stream") + "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n" +
-                    "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+                    "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
             e.Response = b == null ? _env.CreateWebResourceResponse(null, 404, "Not Found", "") : _env.CreateWebResourceResponse(new MemoryStream(b), 200, "OK", h);
         }
 

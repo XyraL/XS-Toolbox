@@ -5,7 +5,7 @@ import { share, remove } from './addons.js';
 import { discordSettings } from './discord.js';
 
 const LOOKS = [['vice', 'Vice'], ['midnight', 'Ice'], ['neon', 'Neon'], ['stealth', 'Stealth']];
-const PARTS = [['Archivo font', 'archivo-OFL'], ['JetBrains Mono font', 'jetbrainsmono-OFL'], ['Newtonsoft.Json', 'Newtonsoft.Json-MIT'], ['Microsoft WebView2', 'WebView2-BSD'], ['ps5-payloads-atlas', 'ps5-payloads-atlas-MIT'], ['Remote play, from chiaki-ng and PS5Upload', 'xyral-play-AGPL-3.0'], ['PS5Upload and ps5-wake', 'ps5upload-GPL-3.0'], ['playactor', 'playactor-ISC'], ['Libraries of remote play', 'xyral-play-libraries']];
+const PARTS = [['Archivo font', 'archivo-OFL'], ['JetBrains Mono font', 'jetbrainsmono-OFL'], ['Newtonsoft.Json', 'Newtonsoft.Json-MIT'], ['Microsoft WebView2', 'WebView2-BSD'], ['ps5-payloads-atlas', 'ps5-payloads-atlas-MIT'], ['Remote play, from chiaki-ng and PS5Upload', 'xyral-play-AGPL-3.0'], ['PS5Upload and ps5-wake', 'ps5upload-GPL-3.0'], ['XyraL Themes, from ZhiThemes by Zhi', 'xyral-themes-GPL-3.0'], ['playactor', 'playactor-ISC'], ['Libraries of remote play', 'xyral-play-libraries']];
 async function licences() {
   const t = await Promise.all(PARTS.map(async ([n, f]) => [n, await (await fetch(`licenses/${f}.txt`)).text()]));
   return dialog('Licences', h('div', h('p', 'XyraL Toolbox is free software under the MIT licence. The XyraL Helper that it sends to the PS5 is a program of its own, under the GPL-3.0, and its source is in the helper folder on our GitHub. These parts are made by others.'), t.map(([n, x]) => h('details', h('summary', n), h('pre.term', x)))), [['Close', false, 'main']], { class: 'wide' });
