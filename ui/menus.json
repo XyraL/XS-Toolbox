@@ -4,9 +4,9 @@
   "name": "Vexx GTA 6 Mod Menu",
   "short": "GTA 6",
   "mode": "Mod",
-  "tagline": "Vexx is our GTA 6 mod menu. God mode, cars, weapons, money, weather, natural disasters, a bodycam, a drone, Lua scripts and hundreds of other options, with ten 3D themes.",
+  "tagline": "Vexx is our GTA 6 mod menu. God mode, cars, weapons, money, 60 FPS, natural disasters, a bodycam, Lua scripts, XML files, PC mods and hundreds of other options, with ten 3D themes.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
-  "version": "v1.0.1",
+  "version": "v1.1",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -120,15 +120,15 @@
   "contents": [
    [
     "Vexx",
-    "Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, your Lua scripts and Performance mode"
+    "Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, your Lua scripts, XML files, PC mods and Performance mode"
    ],
    [
     "Self",
-    "God mode, health, movement, flying, abilities, animations, cash and stats, body and face shape, outfits, other characters, and animals to ride"
+    "God mode, health, movement, flying, abilities, animations, cash and stats, body and face shape, outfits, other characters, and their size"
    ],
    [
     "Vehicles",
-    "Spawn, customize, paint, your own license plate, handling, driving, stunts, protection, towing, the radio and your own music"
+    "Spawn, customize, paint, size, your own license plate, handling, driving, stunts, protection, towing, the radio and your own music"
    ],
    [
     "Weapons",
@@ -152,7 +152,7 @@
    ],
    [
     "Camera & HUD",
-    "Bodycam, Photo Mode, the drone, camera and screen effects, the map, the frame rate on the screen, and ESP"
+    "60 FPS and graphics options, Bodycam, Photo Mode, the drone, camera and screen effects, the map, and ESP"
    ],
    [
     "Settings",
@@ -173,8 +173,16 @@
     "Tornadoes, earthquakes with aftershocks, and a hurricane that floods the coast."
    ],
    [
-    "Lua scripts",
-    "Put .lua files into /data/xyralscripts/scripts/ on the PS5, and each one gets its own page. None are included."
+    "60 FPS and graphics",
+    "Up to 60 pictures a second, and options for shadows, reflections, fog and distance to get closer to it."
+   ],
+   [
+    "Giants and tiny people",
+    "You, everybody else and every car, from a tenth of the size to a giant."
+   ],
+   [
+    "Scripts and mods from others",
+    "Lua scripts, maps, cars and outfits from XML files, and .asi and .dll mods. Full use of .asi and .dll may only work with the PKG version."
    ],
    [
     "Bodycam",
@@ -185,8 +193,8 @@
     "Easy or acro controls. Drop bombs, or fly it into something."
    ],
    [
-    "Purge night and animals to ride",
-    "Sirens at 22:00 and everybody fights until 06:00. Or cross the city on an alligator."
+    "Purge night",
+    "Sirens at 22:00, the city goes dark, and everybody fights until 06:00."
    ],
    [
     "30 themes",
@@ -202,6 +210,11 @@
     "James St-Pierre (jamesst20)",
     "OpenLeonidaMenu, which this menu is built on",
     "https://github.com/jamesst20/OpenLeonidaMenu"
+   ],
+   [
+    "0x000NULL",
+    "ViceHook (MIT): the functions that PC mods use",
+    "https://github.com/0x000NULL/vicehook"
    ],
    [
     "Lua.org, PUC-Rio",
