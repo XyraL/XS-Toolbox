@@ -46,7 +46,7 @@ Payloads stay loaded until the PS5 restarts, so do step 4 again after each jailb
 |---|---|
 | **Home** | Shows if your PS5 is on, which game is running, storage and temperatures, what takes the room, and what to do next. Wakes the PS5 from rest mode once this PC is linked. With the XyraL Helper also the fan, restart, power off, and [XyraL on the PS5 itself](#on-the-ps5-itself) |
 | **Remote play** | Your PS5's picture and sound in the app, with a controller, the keyboard or the mouse. Nothing else to install. See [Remote play](#remote-play) |
-| **Mod menus** | The XyraLScripts menus for GTA 6, Black Ops II and Black Ops III. Checks your firmware and game version first, and can send the GTA 6 menu when the game starts. |
+| **Mod menus** | The XyraLScripts menus for GTA 6, Ghost of Yotei, Black Ops II and Black Ops III. Checks your firmware and game version first, and can send the GTA 6 menu when the game starts. |
 | **Community** | What members shared on [xyralscripts.dev](https://xyralscripts.dev/community) and XyraL approved. Search it, see if it fits your firmware and if it worked for others, then send or install it with one button |
 | **Payloads** | 40 picked payloads and a public list, from their makers' own pages. One click downloads, updates or sends them. **On your PS5** shows the ones that stay on the console, with versions, updates and what runs now. **Start-up** changes what starts by itself after the jailbreak. |
 | **Send** | Drop any `.elf` or `.bin` and send it. Setups send several in a row. |
