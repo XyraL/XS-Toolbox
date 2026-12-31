@@ -19,3 +19,10 @@ The MIT licence does not cover the game pictures and logos in `ui/img`. Grand Th
 `themes/XyraL-Themes.elf.gz` is a program of its own too: XyraL Themes, the tool that draws themes on the PS5. It is a **modified version of [ZhiThemes](https://github.com/itsRealZhi/ZhiThemes) by Zhi**, under GPL-3.0, see [licenses/xyral-themes-GPL-3.0.txt](licenses/xyral-themes-GPL-3.0.txt). The app carries the built file, sends it to the PS5 and talks to it over the network. Its full source, and what we changed, is in [themes/source](themes/source). The `.ztheme` files in that folder are ours.
 
 The payloads in the list are not part of this project. The app downloads each one from its own maker, and each has its own licence.
+
+## Thanks
+
+- [ps5-payload-dev](https://github.com/ps5-payload-dev): the file server, system log, shell and ELF loader the app works with
+- [lazyboy6791](https://github.com/lazyboy6791): Home Screen Manager
+- [itsPLK](https://github.com/itsPLK): the autoloaders and Payload Manager
+- [lucaszhongsj](https://github.com/lucaszhongsj/ps5-payloads-atlas): the list of payload versions

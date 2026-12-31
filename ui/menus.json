@@ -4,7 +4,7 @@
   "name": "Vexx GTA 6 Mod Menu",
   "short": "GTA 6",
   "mode": "Mod",
-  "tagline": "Vexx is our GTA 6 mod menu. God mode, cars, weapons, money, 60 FPS, natural disasters, a bodycam, Lua scripts, XML files, PC mods and hundreds of other options, with ten 3D themes.",
+  "tagline": "Free GTA 6 mod menu for jailbroken PS5: 60 FPS, god mode, cars, weapons, money, natural disasters, Lua scripts and PC mods.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
   "version": "v1.1",
   "titleId": "PPSA01547",
@@ -30,33 +30,29 @@
     ]
    }
   ],
-  "warning": "Offline only, on your own console. Back up your save first: some options, such as cash and stats, change things the game saves.",
+  "warning": "Offline only. Back up your save first. Cash and stats stay in your save.",
   "steps": [
    "Back up your save in the Games tab.",
-   "Open GTA 6 and load all the way into the game. If another menu is loaded, close the game and open it again first. With a retail (PSN) copy, send kstuff before the menu.",
-   "Press Send. The game then shows which buttons open the menu."
+   "Open GTA 6 and load into the game. On a retail (PSN) copy, send kstuff first.",
+   "Press Send."
   ],
-  "after": "Nothing is installed and your game files are not changed. Send it again each time you start the game.",
+  "after": "Send it again each time you start the game.",
   "problems": [
    [
     "\"Already running.\"",
-    "It is loaded. Press R3 + D-pad Right in the game."
+    "Press R3 + D-pad Right in the game."
    ],
    [
     "\"Story mode did not start. Send the menu again.\"",
-    "Load all the way into the game, then send the file again."
+    "Load into the game, then send it again."
    ],
    [
     "\"This copy of the game needs kstuff.\"",
-    "You have a retail copy. Send kstuff, then send the menu again."
+    "Load kstuff, then send it again."
    ],
    [
     "\"The menu could not be loaded. See loader.log.\"",
-    "Your game version or copy is probably not supported. The log at /data/xyralscripts/loader.log says why."
-   ],
-   [
-    "You liked the old look more",
-    "Settings > Customize Menu > My looks > Use look 3, or Settings > Customize Menu > Menu looks > First version."
+    "Your game version is probably not supported. The log is /data/xyralscripts/loader.log."
    ]
   ],
   "controls": [
@@ -65,14 +61,14 @@
      "R3",
      "D-pad Right"
     ],
-    "Open or close the menu"
+    "Open or close"
    ],
    [
     [
      "R3",
      "D-pad Left"
     ],
-    "The quick wheel, while D-pad Left is held"
+    "Quick wheel"
    ],
    [
     [
@@ -96,138 +92,77 @@
     [
      "Circle"
     ],
-    "Go back"
+    "Back"
    ],
    [
     [
      "Triangle"
     ],
-    "Put the row on the quick wheel, or take it off"
+    "Add to the quick wheel"
    ],
    [
     [
      "L1 / R1"
     ],
-    "The previous or next section"
+    "Change section"
    ],
    [
     [
      "R3"
     ],
-    "Search the menu"
+    "Search"
    ]
   ],
   "contents": [
    [
     "Vexx",
-    "Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, your Lua scripts, XML files, PC mods and Performance mode"
+    "Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, Lua scripts, XML files, PC mods, Performance mode"
    ],
    [
     "Self",
-    "God mode, health, movement, flying, abilities, animations, cash and stats, body and face shape, outfits, other characters, and their size"
+    "God mode, health, movement, flying, animations, cash and stats, body, outfits, characters, size"
    ],
    [
     "Vehicles",
-    "Spawn, customize, paint, size, your own license plate, handling, driving, stunts, protection, towing, the radio and your own music"
+    "Spawn, customize, paint, size, license plate, handling, stunts, towing, radio, your own music"
    ],
    [
     "Weapons",
-    "Give weapons, ammo, aimbot, special bullets and fun guns"
+    "Weapons, ammo, aimbot, special bullets, fun guns"
    ],
    [
     "Police",
-    "Your wanted level: set, clear or freeze it, what the police do, and police vehicles"
+    "Wanted level, what the police do, 32 police vehicles"
    ],
    [
     "People & Objects",
-    "Bodyguards with formations and weapons, companions, a convoy, a chauffeur, and objects, people and animals to place"
+    "Bodyguards, companions, convoy, chauffeur, objects, people, animals"
    ],
    [
     "World",
-    "Weather, time, gravity, traffic, natural disasters, zombies, Purge night, more gore, bank vaults (V3 only), smoke and other effects, missions and skip cutscenes"
+    "Weather, time, gravity, traffic, natural disasters, zombies, Purge night, more gore, bank vaults (V3), skip cutscenes"
    ],
    [
     "Teleport",
-    "The waypoint, many places, hidden maps, your own saved locations, and a finder for collectibles (V3 only)"
+    "Waypoint, places, hidden maps, saved locations, collectibles (V3)"
    ],
    [
     "Camera & HUD",
-    "60 FPS and graphics options, Bodycam, Photo Mode, the drone, camera and screen effects, the map, and ESP"
+    "60 FPS and graphics options, Bodycam, Photo Mode, drone, effects, map, ESP"
    ],
    [
     "Settings",
-    "Themes, headers, colours, fonts and your own looks, hotkeys, the quick wheel, and all active mods in one list"
-   ]
-  ],
-  "highlights": [
-   [
-    "Vexx Originals",
-    "Mods only Vexx has: Speed Bomb, Heat Check, Drift Points, Repo Man, Ride Swap, Midas Touch and Money Rain."
-   ],
-   [
-    "Powers",
-    "Rewind up to 10 seconds, stop time around you, and walk or drive through portals."
-   ],
-   [
-    "Natural disasters",
-    "Tornadoes, earthquakes with aftershocks, and a hurricane that floods the coast."
-   ],
-   [
-    "60 FPS and graphics",
-    "Up to 60 pictures a second, and options for shadows, reflections, fog and distance to get closer to it."
-   ],
-   [
-    "Giants and tiny people",
-    "You, everybody else and every car, from a tenth of the size to a giant."
-   ],
-   [
-    "Scripts and mods from others",
-    "Lua scripts, maps, cars and outfits from XML files, and .asi and .dll mods. Full use of .asi and .dll may only work with the PKG version."
-   ],
-   [
-    "Bodycam",
-    "See the game through a police camera, on foot and in the car, with the date, the time and a badge number."
-   ],
-   [
-    "FPV & attack drone",
-    "Easy or acro controls. Drop bombs, or fly it into something."
-   ],
-   [
-    "Purge night",
-    "Sirens at 22:00, the city goes dark, and everybody fights until 06:00."
-   ],
-   [
-    "30 themes",
-    "The first ten have a 3D header of their own. Colours, fonts, layout and your own looks are on one page."
-   ],
-   [
-    "Chaos Roulette, races and Photo Mode",
-    "Something random every few seconds, a track maker with your best times, and a camera that flies while the world stands still."
+    "Themes, colours, fonts, layout, hotkeys, quick wheel, active mods"
    ]
   ],
   "credits": [
    [
-    "James St-Pierre (jamesst20)",
-    "OpenLeonidaMenu, which this menu is built on",
+    "James St-Pierre",
+    "OpenLeonidaMenu, which Vexx is built on",
     "https://github.com/jamesst20/OpenLeonidaMenu"
-   ],
-   [
-    "0x000NULL",
-    "ViceHook (MIT): the functions that PC mods use",
-    "https://github.com/0x000NULL/vicehook"
-   ],
-   [
-    "Lua.org, PUC-Rio",
-    "Lua 5.4, the language of the scripts",
-    "https://www.lua.org/"
-   ],
-   [
-    "XyraLScripts",
-    "The look, the themes and the Vexx mods",
-    ""
    ]
   ],
-  "legal": "Unofficial fan project, not affiliated with Rockstar Games, Take-Two or Sony. Grand Theft Auto artwork and logos belong to Rockstar Games. Use it at your own risk.",
+  "legal": "Not affiliated with Rockstar Games, Take-Two or Sony. Grand Theft Auto artwork belongs to Rockstar Games.",
   "open": [
    "R3",
    "D-pad Right"
@@ -256,39 +191,39 @@
   "name": "KAGE Ghost of Yotei Mod Menu",
   "short": "Ghost of Yotei",
   "mode": "Story",
-  "tagline": "KAGE is our Ghost of Yotei mod menu. God mode, flying, 70 powers, weather, all gear and dyes, slow motion and spawning, in three 3D looks.",
+  "tagline": "Free Ghost of Yotei mod menu for jailbroken PS5: god mode, flying, 70 powers, weather, all gear, slow motion and spawning.",
   "repo": "https://github.com/XyraL/XS-Yotei-PS5",
   "version": "v1.0",
   "titleId": "PPSA26344",
   "firmware": "14.40",
   "gameVersion": "01.512.000",
-  "warning": "Offline and story mode only, with your own copy of the game. Back up your save first: skills, money, upgrade points, the map and quest steps stay in your save.",
+  "warning": "Offline only. Story mode only. Back up your save first: skills, money, points, the map and quest steps stay in your save.",
   "steps": [
    "Back up your save in the Games tab.",
-   "Open Ghost of Yotei, load your save and walk around. If another menu is loaded, close the game and open it again first.",
-   "Press Send. When the PS5 says \"Ready\", hold R3 and press D-pad Right."
+   "Open Ghost of Yotei, load your save and walk around.",
+   "Press Send and wait for \"Ready\" on the PS5."
   ],
-  "after": "Nothing is installed and your game files aren't changed. Send it again each time you start the game.",
+  "after": "Send it again each time you start the game.",
   "problems": [
    [
     "\"KAGE is already in the game\"",
-    "It is loaded. Hold R3 and press D-pad Right."
+    "Press R3 + D-pad Right."
    ],
    [
     "\"This isn't a game version I know\"",
-    "Your game has another version. Nothing was changed."
+    "Your game version isn't supported."
    ],
    [
     "\"Something else has changed this game\"",
-    "A cheat or another menu is loaded. Close the game, start it without that and send the file again."
+    "Restart the game without other cheats or menus."
    ],
    [
     "\"The game got no memory for the menu\"",
-    "Close the game, start it again and send the file once more."
+    "Restart the game and send it again."
    ],
    [
     "Anything else",
-    "Send me what it said and the log, /data/xyralscripts/yotei-menu.log."
+    "Send me the log: /data/xyralscripts/yotei-menu.log."
    ]
   ],
   "controls": [
@@ -297,13 +232,13 @@
      "R3",
      "D-pad Right"
     ],
-    "Open or close the menu"
+    "Open or close"
    ],
    [
     [
      "L1 / R1"
     ],
-    "The previous or next page"
+    "Change page"
    ],
    [
     [
@@ -327,114 +262,78 @@
     [
      "Circle"
     ],
-    "Close the menu"
+    "Close"
    ],
    [
     [
      "R3",
      "D-pad Up"
     ],
-    "Fly, with the menu closed"
+    "Fly"
    ],
    [
     [
      "R3",
      "D-pad Down"
     ],
-    "Heal, with the menu closed"
+    "Heal"
    ],
    [
     [
      "R3",
      "D-pad Left"
     ],
-    "Slow motion, with the menu closed"
+    "Slow motion"
    ]
   ],
   "contents": [
    [
     "Player",
-    "God mode, one-hit kills, endless spirit and ammo, heal, tiny or giant, covered in blood, snow or mud"
+    "God mode, one-hit kills, endless spirit and ammo, heal, size, covered in blood, snow or mud"
    ],
    [
     "Powers",
-    "70 of them, from perfect parry to the wolf, each with its own switch, and learn all skills"
+    "70 switches, from perfect parry to the wolf. Learn all skills"
    ],
    [
     "Travel",
-    "Fly anywhere, your map marker, five saved places, call your horse and get on right away, endless charge"
+    "Fly, map marker, five saved places, call your horse, endless charge"
    ],
    [
     "World",
-    "Weather, the hour, a time-lapse, slow motion or faster, show the whole map, finish a stuck quest step"
+    "Weather, time, time-lapse, game speed, show the map, finish a stuck quest step"
    ],
    [
     "Bag",
-    "All armour, hats, masks and charms, all dyes, money, flowers, materials and upgrade points"
+    "All armour, hats, masks, charms and dyes, money, flowers, materials, upgrade points"
    ],
    [
     "Spawn",
-    "Enemies, bosses, story characters, legends and animals, against you or on your side"
+    "Enemies, bosses, story characters, legends and animals, for or against you"
    ],
    [
     "Screen",
-    "Detail levels, an FPS counter and three looks for the menu"
-   ]
-  ],
-  "highlights": [
-   [
-    "70 powers",
-    "Perfect parry, two katanas, the wolf and many more, each with its own switch."
-   ],
-   [
-    "Go anywhere",
-    "Fly through the air, jump to your map marker, or save five places and go back to them."
-   ],
-   [
-    "Your weather, your speed",
-    "Pick the weather and the hour, slow the game down or watch the day fly by."
-   ],
-   [
-    "All gear and dyes",
-    "Armour, hats, masks, charms and every dye. The menu gives them to you each time you load your save."
-   ],
-   [
-    "Spawn who you like",
-    "Enemies, bosses and legends, against you or fighting on your side."
-   ],
-   [
-    "Quick buttons",
-    "Fly, heal and slow motion without opening the menu."
+    "Detail levels, FPS counter, three menu looks"
    ]
   ],
   "credits": [
    [
     "cielonetta",
-    "onryo-menu, which this menu is built on (GPL-3.0)",
+    "onryo-menu, which KAGE is built on",
     "https://github.com/cielonetta/onryo-menu"
    ],
    [
     "DarthPotato",
-    "yotei-patches, for the detail levels",
+    "yotei-patches",
     "https://github.com/DarthPotato/yotei-patches"
    ],
    [
     "Yharnam",
-    "Cheats in the HEN-Cheats-Collection, the first places to start from in 01.512.000",
+    "HEN-Cheats-Collection",
     "https://github.com/TeeKay87/HEN-Cheats-Collection"
-   ],
-   [
-    "ps5-payload-dev",
-    "PS5 payload SDK",
-    "https://github.com/ps5-payload-dev/sdk"
-   ],
-   [
-    "XyraLScripts",
-    "The menu, its looks and artwork, the loader, version 01.512.000 and many of the options",
-    ""
    ]
   ],
-  "legal": "Unofficial fan project, not affiliated with Sucker Punch or Sony. Ghost of Yotei belongs to Sony Interactive Entertainment. No game files are included. Use it at your own risk.",
+  "legal": "Not affiliated with Sucker Punch or Sony.",
   "open": [
    "R3",
    "D-pad Right"
@@ -455,34 +354,33 @@
   "name": "Black Ops III Zombies Menu",
   "short": "BO3 Zombies",
   "mode": "Zombies",
-  "tagline": "Apparition by CF4_99, now in Black Ops III on PS5, with a new look. God mode, weapons, forge, AC-130, round editor and extra options for many of the maps.",
+  "tagline": "Apparition by CF4_99 for Black Ops III on PS5: god mode, weapons, forge, AC-130, round editor and map options.",
   "repo": "https://github.com/XyraL/XS-BO3-Zombies-PS5",
   "version": "v0.1",
   "titleId": "CUSA02290",
   "firmware": "14.40",
   "gameVersion": "01.00",
-  "warning": "Offline and solo only. Stay signed out of PSN and don't take this into online lobbies. Modding online can get your account or console banned. Profile Management changes your own rank, stats and trophies, and that may be permanent. Leave it alone if you care about them.",
+  "warning": "Offline only. Stay signed out of PSN. Modding online can get your account or console banned. Solo only. Profile Management changes your own stats and trophies, and that may be permanent.",
   "steps": [
    "First time only: press Check for updates on the Home tab, so the app finds the download.",
-   "Open Black Ops III, stay offline, and wait about a minute at the main menu.",
-   "Press Send once, and wait for \"The menu is in\" on the PS5.",
-   "Start a solo Zombies match. Don't open Multiplayer or Campaign first.",
-   "Before you leave the match, wait for \"All set. You can leave this match when you want.\"",
-   "Send it again at the main menu before every match."
+   "Open Black Ops III and wait about a minute at the main menu.",
+   "Press Send once and wait for \"The menu is in\" on the PS5.",
+   "Start a solo Zombies match.",
+   "Before you leave the match, wait for \"All set. You can leave this match when you want.\""
   ],
-  "after": "Send it again at the main menu before every match. Nothing is installed, your game files aren't changed, and closing the game removes everything.",
+  "after": "Send it again at the main menu before every match.",
   "problems": [
    [
     "\"There is no download for BO3 Zombies menu right now\"",
-    "Press Check for updates on the Home tab, then send it again. This is only needed until the menu is downloaded."
+    "Press Check for updates on the Home tab, then send it again."
    ],
    [
     "Home says to close the game first",
-    "That line is for the Black Ops II menus. For this one the game has to be open, at the main menu."
+    "That line is for the Black Ops II menus. Keep this one open, at the main menu."
    ],
    [
     "\"Black Ops 3 isn't running\"",
-    "Open the game, wait at the main menu, then send the file again."
+    "Open the game, wait at the main menu, then send it again."
    ],
    [
     "\"The game is busy or loading\"",
@@ -490,19 +388,19 @@
    ],
    [
     "\"I only work with version 01.00\"",
-    "Your game has another version. Nothing was changed."
+    "Your game version isn't supported."
    ],
    [
     "\"This looks like a match\"",
-    "Go to the main menu. If you're there already, close Black Ops III, open it and send the file again."
+    "Go to the main menu. Already there? Restart the game."
    ],
    [
     "\"I couldn't make leaving the match safe\"",
-    "Close Black Ops III from the PS5 home screen when you're done playing. Don't go back to the main menu."
+    "Close the game from the PS5 home screen. Don't go back to the main menu."
    ],
    [
     "The menu is gone after Restart Game or in the next match",
-    "Send the file again at the main menu. It lasts for one match."
+    "Send it again at the main menu."
    ]
   ],
   "controls": [
@@ -511,14 +409,14 @@
      "L2",
      "R3"
     ],
-    "Open the menu"
+    "Open"
    ],
    [
     [
      "L2",
      "L1"
     ],
-    "Open the quick menu"
+    "Quick menu"
    ],
    [
     [
@@ -542,71 +440,53 @@
     [
      "R3"
     ],
-    "Back, or close the menu"
+    "Back or close"
    ]
   ],
   "contents": [
    [
     "Basic Scripts",
-    "God mode, noclip, unlimited ammo, score, perks, gobblegum, movement speed, third person, invisibility"
+    "God mode, noclip, unlimited ammo, score, perks, gobblegum, speed, third person, invisibility"
    ],
    [
     "Weaponry",
     "Weapons, attachments, camos, equipment, Pack-a-Punch, saved loadouts"
    ],
    [
-    "Bullet Menu and Aimbot",
+    "Bullet Menu, Aimbot",
     "Projectiles, equipment and effects as bullets"
    ],
    [
-    "Power-Ups, Teleports and Fun Scripts",
-    "Force field, jetpack, moon gravity, forge mode and more"
+    "Power-Ups, Teleports, Fun Scripts",
+    "Force field, jetpack, moon gravity, forge mode"
    ],
    [
     "Advanced Scripts",
-    "AC-130, artillery strike, flyable UFO, custom sentry, body guard"
+    "AC-130, artillery strike, UFO, sentry, body guard"
    ],
    [
-    "Forge, Entities and Spawnables",
+    "Forge, Entities, Spawnables",
     "Place, rotate and scale models"
    ],
    [
     "Zombie Options",
-    "Spawner, health, movement, animations, death effects, model and teleport"
+    "Spawner, health, movement, animations, model, teleport"
    ],
    [
     "Server Modifications",
-    "Set the round, open all doors, mystery box, craftables, time scale, change map"
+    "Round, doors, mystery box, craftables, time scale, map"
    ],
    [
     "Game Modes",
-    "All The Weapons, Sharpshooter and Mod Menu Lobby"
+    "All The Weapons, Sharpshooter, Mod Menu Lobby"
    ],
    [
     "Profile Management",
-    "Rank, prestige, challenges, weapon ranks and achievements"
+    "Rank, prestige, challenges, weapon ranks, achievements"
    ],
    [
     "Menu Customization",
-    "Colors, width, position, buttons and other designs"
-   ]
-  ],
-  "highlights": [
-   [
-    "Shoot with the menu open",
-    "Only the D-pad scrolls, so you can aim and fire while you change things."
-   ],
-   [
-    "Forge and spawnables",
-    "Place, rotate and scale models, or drop in a skybase, a drop tower or a merry-go-round."
-   ],
-   [
-    "Made for the maps",
-    "Extra options for many of the maps, such as the bows, Origins puzzles and teleporters."
-   ],
-   [
-    "Your colors, your buttons",
-    "Change the color, width, position and the buttons that open it, or pick another design."
+    "Colors, size, position, buttons, designs"
    ]
   ],
   "credits": [
@@ -617,36 +497,11 @@
    ],
    [
     "Tazhys",
-    "Loadstone, for the script compiler and places in the game",
+    "Loadstone, the script compiler",
     "https://github.com/Tazhys/loadstone"
-   ],
-   [
-    "ItsJokerZz",
-    "DeadOps",
-    "https://github.com/ItsJokerZz/DeadOps"
-   ],
-   [
-    "TheRealRetro",
-    "The PS5 port our loaders started from",
-    "https://github.com/TheRealRetro/BO2-PS5-Mod-Menu"
-   ],
-   [
-    "ate47",
-    "atian-cod-tools, for the script format",
-    "https://github.com/ate47/atian-cod-tools"
-   ],
-   [
-    "ps5-payload-dev",
-    "PS5 payload SDK",
-    "https://github.com/ps5-payload-dev/sdk"
-   ],
-   [
-    "XyraLScripts",
-    "The PS5 loader, support for version 01.00 and this version of the menu",
-    ""
    ]
   ],
-  "legal": "Unofficial fan project, not affiliated with Activision, Treyarch or Sony. Call of Duty artwork and logos belong to Activision. No game files are included. Use it at your own risk.",
+  "legal": "Not affiliated with Activision, Treyarch or Sony. Call of Duty artwork belongs to Activision.",
   "open": [
    "L2",
    "R3"
@@ -671,40 +526,40 @@
   "name": "Black Ops II Zombies Menu",
   "short": "BO2 Zombies",
   "mode": "Zombies",
-  "tagline": "Hells Vengeance v2, running on the native PS5 version of Black Ops II. Godmode, perks, Pack-a-Punched guns, forge and more.",
+  "tagline": "Hells Vengeance v2 for Black Ops II on PS5: godmode, perks, Pack-a-Punched guns, forge and a round editor.",
   "repo": "https://github.com/XyraL/XS-BO2-Zombies-PS5",
   "version": "v0.1",
   "titleId": "PPSA34502",
   "firmware": "14.40",
   "gameVersion": "01.010.000",
-  "warning": "Offline only. Stay signed out of PSN and don't take this into online lobbies. Modding online can get your account or console banned.",
+  "warning": "Offline only. Stay signed out of PSN. Modding online can get your account or console banned.",
   "steps": [
-   "Close Black Ops II if it is open.",
-   "Press Send, and wait for \"XyraLScripts BO2 v0.1 ready\" on the PS5.",
+   "Close Black Ops II.",
+   "Press Send and wait for \"XyraLScripts BO2 v0.1 ready\" on the PS5.",
    "Open Black Ops II and go into Zombies within 5 minutes.",
-   "Wait for \"XyraLScripts loaded\", then start a match. Solo on Town is a good first test."
+   "Wait for \"XyraLScripts loaded\", then start a match."
   ],
-  "after": "Nothing is installed and your game files aren't changed. Inject it again each time you want to play with the menu.",
+  "after": "Send it again each time you want to play with the menu.",
   "problems": [
    [
     "\"Already running\"",
-    "It's already loaded. Just open Zombies."
+    "Just open Zombies."
    ],
    [
     "\"Timed out waiting for BO2 Zombies\"",
-    "Zombies wasn't opened within 5 minutes. Inject it again."
+    "Send it again and open Zombies within 5 minutes."
    ],
    [
     "\"Already hooked\"",
-    "Close Black Ops II, then inject again."
+    "Close Black Ops II, then send it again."
    ],
    [
     "\"Game code can't be changed\" or \"not patching\"",
-    "Your game version or firmware probably isn't supported. Check the table on this page."
+    "Your game version or firmware is not supported."
    ],
    [
     "An older or different menu opens",
-    "Delete /data/DeadOps/t6_zm/_clientids.gsc from the PS5. A compiled script there replaces the built-in menu."
+    "Delete /data/DeadOps/t6_zm/_clientids.gsc from the PS5."
    ]
   ],
   "controls": [
@@ -713,7 +568,7 @@
      "L2",
      "R3"
     ],
-    "Open the menu"
+    "Open"
    ],
    [
     [
@@ -731,7 +586,7 @@
     [
      "Circle"
     ],
-    "Back, or close the menu"
+    "Back or close"
    ]
   ],
   "contents": [
@@ -741,23 +596,23 @@
    ],
    [
     "Weapons",
-    "Weapon list, Pack-a-Punched guns, camos, Origins staffs, modded guns and bullets"
+    "Weapons, Pack-a-Punch, camos, Origins staffs, modded guns and bullets"
    ],
    [
     "Perks and Power Ups",
-    "Give yourself any of them"
+    "Any of them"
    ],
    [
     "Zombies",
-    "Kill all, freeze, speed, headless, crawlers, disable spawns, drops"
+    "Kill all, freeze, speed, headless, crawlers, spawns, drops"
    ],
    [
     "Game Settings",
-    "Gravity, super jump, super speed, open all doors, turn on power, round editor, time scale, gun game"
+    "Gravity, super jump, super speed, doors, power, round editor, time scale, gun game"
    ],
    [
     "Costs",
-    "Mystery box, doors and debris"
+    "Mystery box, doors, debris"
    ],
    [
     "Teleports",
@@ -765,37 +620,19 @@
    ],
    [
     "Forge",
-    "Models, stairs, platforms, bunkers and more"
-   ],
-   [
-    "Fun Mods, Models, Messages and Aimbot",
-    "The rest of the toys"
+    "Models, stairs, platforms, bunkers"
    ],
    [
     "Players",
-    "Options for one player or everyone in your match"
+    "Options for one player or everyone"
+   ],
+   [
+    "More",
+    "Fun Mods, Models, Messages, Aimbot"
    ],
    [
     "Menu Settings",
     "Themes, colours, scroller, position"
-   ]
-  ],
-  "highlights": [
-   [
-    "Main mods",
-    "Godmode, unlimited ammo, score, third person, invisible, save and load position."
-   ],
-   [
-    "Every perk and power up",
-    "Give yourself any of them, whenever you want."
-   ],
-   [
-    "Forge",
-    "Spawn models, stairs, platforms and bunkers."
-   ],
-   [
-    "Gun game and round editor",
-    "Change the round, gravity, speed and time scale."
    ]
   ],
   "credits": [
@@ -806,36 +643,16 @@
    ],
    [
     "LIGERO / ByGrEk",
-    "PS4 port of the menu",
+    "PS4 port",
     ""
-   ],
-   [
-    "ItsJokerZz",
-    "DeadOps",
-    "https://github.com/ItsJokerZz/DeadOps"
    ],
    [
     "TheRealRetro",
-    "The PS5 loader this one is based on",
+    "The loader this one is based on",
     "https://github.com/TheRealRetro/BO2-PS5-Mod-Menu"
-   ],
-   [
-    "xensik",
-    "gsc-tool, the script compiler",
-    "https://github.com/xensik/gsc-tool"
-   ],
-   [
-    "ps5-payload-dev",
-    "PS5 payload SDK",
-    "https://github.com/ps5-payload-dev/sdk"
-   ],
-   [
-    "XyraLScripts",
-    "PS5 14.40 support and this version of the menu",
-    ""
    ]
   ],
-  "legal": "Unofficial fan project, not affiliated with Activision, Treyarch or Sony. Call of Duty artwork and logos belong to Activision. No game files are included. Use it at your own risk.",
+  "legal": "Not affiliated with Activision, Treyarch or Sony. Call of Duty artwork belongs to Activision.",
   "open": [
    "L2",
    "R3"
@@ -856,40 +673,40 @@
   "name": "Black Ops II Multiplayer Menu",
   "short": "BO2 Multiplayer",
   "mode": "Multiplayer",
-  "tagline": "Jiggy Menu v4.5 for offline, bot and private matches. Noclip, weapons, killstreaks, aimbots, bots and match settings.",
+  "tagline": "Jiggy Menu v4.5 for Black Ops II on PS5: noclip, weapons, killstreaks, aimbots, bots and match settings.",
   "repo": "https://github.com/XyraL/XS-BO2-Multiplayer-PS5",
   "version": "v0.1",
   "titleId": "PPSA34502",
   "firmware": "14.40",
   "gameVersion": "01.010.000",
-  "warning": "Offline, bot and private matches only. Stay signed out of PSN and don't take this into public matches. Modding online can get your account or console banned. The menu is set not to start in public matches, but that hasn't been tested, so don't rely on it.",
+  "warning": "Offline, bots and private matches only, never public ones. Stay signed out of PSN. Modding online can get your account or console banned. Account Stats and Unlock Achievements change your own profile, and that may be permanent.",
   "steps": [
-   "Close Black Ops II if it is open.",
-   "Press Send, and wait for \"BO2 MP offline menu ready\" on the PS5.",
+   "Close Black Ops II.",
+   "Press Send and wait for \"BO2 MP offline menu ready\" on the PS5.",
    "Open Black Ops II and go into Multiplayer within 5 minutes.",
-   "Wait for \"Menu loaded\", then start an offline or private match with bots."
+   "Wait for \"Menu loaded\", then start an offline or private match."
   ],
-  "after": "Nothing is installed and your game files aren't changed. Inject it again each time you want to play with the menu.",
+  "after": "Send it again each time you want to play with the menu.",
   "problems": [
    [
     "\"Already running\"",
-    "It's already loaded. Just open Multiplayer."
+    "Just open Multiplayer."
    ],
    [
     "\"Timed out waiting for BO2 Multiplayer\"",
-    "Multiplayer wasn't opened within 5 minutes. Inject it again."
+    "Send it again and open Multiplayer within 5 minutes."
    ],
    [
     "\"Already hooked\"",
-    "Close Black Ops II, then inject again."
+    "Close Black Ops II, then send it again."
    ],
    [
     "\"Game code can't be changed\" or \"not patching\"",
-    "Your game version or firmware probably isn't supported. Check the table on this page."
+    "Your game version or firmware is not supported."
    ],
    [
     "The menu doesn't open in a match",
-    "It won't start in public matches. Use an offline or private match."
+    "Use an offline or private match."
    ]
   ],
   "controls": [
@@ -898,7 +715,7 @@
      "L2",
      "R3"
     ],
-    "Open the menu"
+    "Open"
    ],
    [
     [
@@ -916,40 +733,32 @@
     [
      "Square"
     ],
-    "Back, or close the menu"
+    "Back or close"
    ]
   ],
   "contents": [
    [
     "Main Mods",
-    "Godmode, infinite ammo, speed, invisibility, noclip and more"
+    "Godmode, infinite ammo, speed, invisibility, noclip"
    ],
    [
     "Weapons",
     "Weapons, camos, bullets"
    ],
    [
-    "Killstreaks, Spawnables and Models",
-    "Call in, spawn and wear"
+    "More",
+    "Killstreaks, spawnables, models, aimbots, visions, player effects, sounds, maps"
    ],
    [
-    "Aimbots and Bullets",
-    "For matches against bots and friends"
-   ],
-   [
-    "Maps, Visions, Player Effects and Sounds",
-    "Change how it looks and sounds"
-   ],
-   [
-    "Game Settings and Host Only",
+    "Game Settings, Host Only",
     "Match settings and bots"
    ],
    [
     "Messages",
-    "Text for everyone in the match, plus menu credits"
+    "Text for everyone in the match"
    ],
    [
-    "Team Mods, Clients Menu and All Clients",
+    "Team Mods, Clients Menu, All Clients",
     "Options for the players in your match"
    ],
    [
@@ -957,57 +766,19 @@
     "Colours and position"
    ]
   ],
-  "highlights": [
-   [
-    "Main mods",
-    "Godmode, infinite ammo, speed, invisibility and noclip."
-   ],
-   [
-    "Killstreaks and spawnables",
-    "Call in what you want, when you want it."
-   ],
-   [
-    "Aimbots and bullets",
-    "Plus weapons, camos, visions and player effects."
-   ],
-   [
-    "Bots and match settings",
-    "Set up a private match the way you like it."
-   ]
-  ],
   "credits": [
    [
     "JiggyMods",
-    "Jiggy Menu, the original menu",
+    "Jiggy Menu v4.5, the original menu",
     ""
-   ],
-   [
-    "ItsJokerZz",
-    "DeadOps",
-    "https://github.com/ItsJokerZz/DeadOps"
    ],
    [
     "TheRealRetro",
-    "The PS5 loader this one is based on",
+    "The loader this one is based on",
     "https://github.com/TheRealRetro/BO2-PS5-Mod-Menu"
-   ],
-   [
-    "xensik",
-    "gsc-tool, the script compiler",
-    "https://github.com/xensik/gsc-tool"
-   ],
-   [
-    "ps5-payload-dev",
-    "PS5 payload SDK",
-    "https://github.com/ps5-payload-dev/sdk"
-   ],
-   [
-    "XyraLScripts",
-    "PS5 14.40 support and this version of the menu",
-    ""
    ]
   ],
-  "legal": "Unofficial fan project, not affiliated with Activision, Treyarch or Sony. Call of Duty artwork and logos belong to Activision. No game files are included. Use it at your own risk.",
+  "legal": "Not affiliated with Activision, Treyarch or Sony. Call of Duty artwork belongs to Activision.",
   "open": [
    "L2",
    "R3"
