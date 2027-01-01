@@ -229,8 +229,8 @@
    "Open GTA 6 and load into the game. On a retail (PSN) copy, send kstuff first.",
    "With another mod menu, send that one first. Vexx has LINK built in since v1.2 and doesn't need this.",
    "Press Send.",
-   "At home: one player picks Host a game, the others Games nearby.",
-   "Friends anywhere: one player picks Host for friends anywhere and gives the friend code to the others. They pick Join with a friend code."
+   "In LINK, at home: one player picks Host a game, the others Games nearby.",
+   "In LINK, with friends anywhere: one player picks Host for friends anywhere and gives the friend code to the others. They pick Join with a friend code."
   ],
   "after": "Send it again each time you start the game.",
   "problems": [
