@@ -6,7 +6,7 @@
   "mode": "Mod",
   "tagline": "Free GTA 6 mod menu for jailbroken PS5: multiplayer, 60 FPS, god mode, cars, weapons, money, natural disasters, Lua scripts and PC mods.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
-  "version": "v1.3",
+  "version": "v1.4",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -57,6 +57,10 @@
    [
     "LINK: your router does not let friends in",
     "Turn on UPnP in the settings of your router, or open UDP port 38600 there for the PS5."
+   ],
+   [
+    "LINK: nobody hears you",
+    "Turn Voice chat on, and look at Microphone there. It says when it is missing or muted."
    ]
   ],
   "controls": [
@@ -124,7 +128,7 @@
    ],
    [
     "LINK",
-    "Multiplayer for up to 32 players, at home or with a friend code from anywhere"
+    "Multiplayer for up to 32 players, at home or with a friend code from anywhere. Voice chat, server settings, admins"
    ],
    [
     "Self",
@@ -199,9 +203,9 @@
   "name": "LINK GTA 6 Multiplayer",
   "short": "LINK",
   "mode": "Multiplayer",
-  "tagline": "Free multiplayer for GTA 6 on jailbroken PS5, for up to 32 players. At home or with friends anywhere, with or without a mod menu.",
+  "tagline": "Free multiplayer for GTA 6 on jailbroken PS5, for up to 32 players. At home or with friends anywhere, with voice chat. With or without a mod menu.",
   "repo": "https://github.com/XyraL/XS-LINK-PS5",
-  "version": "v1.1",
+  "version": "v1.2",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -248,11 +252,15 @@
    ],
    [
     "Friends can not reach you",
-    "Each PS5 needs internet. If your provider gives you no address of your own, let another friend host or use a VPS."
+    "Each PS5 needs internet. If your provider gives you no address of your own, use LINK.exe with playit.gg or a VPS, or let another friend host."
    ],
    [
     "Nobody can join the VPS",
     "Open UDP port 38600 on the website of your host too."
+   ],
+   [
+    "Nobody hears you",
+    "Turn Voice chat on, and look at Microphone there. It says when it is missing or muted."
    ],
    [
     "Somebody looks different",
@@ -309,11 +317,15 @@
    ],
    [
     "Together",
-    "Chat, go to another player, ride along, mute"
+    "Voice chat for those who are near, radio channels, chat, go to another player, ride along, mute"
    ],
    [
     "As the host",
-    "Password, most players, whether players can hurt each other, remove players"
+    "Password, most players, and server settings for roleplay, the world and fun"
+   ],
+   [
+    "Admins",
+    "With a password of their own: change the server settings, announce, bring, hold, heal, silence, remove and ban players"
    ],
    [
     "What you see",
