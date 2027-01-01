@@ -6,7 +6,7 @@
   "mode": "Mod",
   "tagline": "Free GTA 6 mod menu for jailbroken PS5: multiplayer, 60 FPS, god mode, cars, weapons, money, natural disasters, Lua scripts and PC mods.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
-  "version": "v1.2",
+  "version": "v1.3",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -53,6 +53,10 @@
    [
     "\"The menu could not be loaded. See loader.log.\"",
     "Your game version is probably not supported. The log is /data/xyralscripts/loader.log."
+   ],
+   [
+    "LINK: your router does not let friends in",
+    "Turn on UPnP in the settings of your router, or open UDP port 38600 there for the PS5."
    ]
   ],
   "controls": [
@@ -120,7 +124,7 @@
    ],
    [
     "LINK",
-    "Multiplayer on your network or server, for up to 32 players"
+    "Multiplayer for up to 32 players, at home or with a friend code from anywhere"
    ],
    [
     "Self",
@@ -195,9 +199,9 @@
   "name": "LINK GTA 6 Multiplayer",
   "short": "LINK",
   "mode": "Multiplayer",
-  "tagline": "Free multiplayer for GTA 6 on jailbroken PS5, for up to 32 players. On your own network or a server, with or without a mod menu.",
+  "tagline": "Free multiplayer for GTA 6 on jailbroken PS5, for up to 32 players. At home or with friends anywhere, with or without a mod menu.",
   "repo": "https://github.com/XyraL/XS-LINK-PS5",
-  "version": "v1.0",
+  "version": "v1.1",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -225,7 +229,8 @@
    "Open GTA 6 and load into the game. On a retail (PSN) copy, send kstuff first.",
    "With another mod menu, send that one first. Vexx has LINK built in since v1.2 and doesn't need this.",
    "Press Send.",
-   "One player picks Host a game, the others Games nearby."
+   "At home: one player picks Host a game, the others Games nearby.",
+   "Friends anywhere: one player picks Host for friends anywhere and gives the friend code to the others. They pick Join with a friend code."
   ],
   "after": "Send it again each time you start the game.",
   "problems": [
@@ -236,6 +241,14 @@
    [
     "Players jump around",
     "Use a cable, or turn Players shown down under What you see."
+   ],
+   [
+    "Your router does not let friends in",
+    "Turn on UPnP in the settings of your router, or open UDP port 38600 there for the PS5."
+   ],
+   [
+    "Friends can not reach you",
+    "Each PS5 needs internet. If your provider gives you no address of your own, let another friend host or use a VPS."
    ],
    [
     "Nobody can join the VPS",
@@ -292,7 +305,7 @@
   "contents": [
    [
     "Play",
-    "Host a game, games nearby, join by address, save your servers, come back by itself after a lost connection"
+    "Host a game, games nearby, friend codes for friends anywhere, join by address, save your servers, come back by itself after a lost connection"
    ],
    [
     "Together",
