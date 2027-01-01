@@ -43,7 +43,7 @@ Do step 4 again after each jailbreak.
 |---|---|
 | **Home** | What's running, storage, temperatures, wake from rest mode. With the XyraL Helper also fan control, restart and power off |
 | **Remote play** | Play your PS5 on your PC with a controller, keyboard or mouse |
-| **Mod menus** | My menus for GTA 6, Ghost of Yotei, Black Ops II and III, checked against your firmware and game version |
+| **Mod menus** | My menus for GTA 6, Ghost of Yotei, Black Ops II and III, and GTA 6 multiplayer, checked against your firmware and game version |
 | **Community** | Uploads from [xyralscripts.dev](https://xyralscripts.dev/community), sent with one button |
 | **Payloads** | Download, update and send payloads, and choose what starts after the jailbreak |
 | **Send** | Send any `.elf` or `.bin`, or several in a row |
