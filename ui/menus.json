@@ -6,7 +6,7 @@
   "mode": "Mod",
   "tagline": "Free GTA 6 mod menu for jailbroken PS5: multiplayer, 60 FPS, god mode, cars, weapons, money, natural disasters, Lua scripts and PC mods.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
-  "version": "v1.5",
+  "version": "v1.5.1",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -51,8 +51,16 @@
     "Load kstuff, then send it again."
    ],
    [
+    "\"Already in the game. Restart the game to load it again.\"",
+    "Vexx is loaded. Press R3 + D-pad Right. If it does not open, restart the game and send it again."
+   ],
+   [
+    "Firmware 5.02",
+    "One player runs Vexx there with V2 (01.002.001). Send it anyway."
+   ],
+   [
     "\"The menu could not be loaded. See loader.log.\"",
-    "Your game version is probably not supported. The log is /data/xyralscripts/loader.log."
+    "Restart the game, load in, and send only Vexx. If it stays, check that your game is V2 or V3. The log is /data/xyralscripts/loader.log."
    ],
    [
     "LINK: your router does not let friends in",
