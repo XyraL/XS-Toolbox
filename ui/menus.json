@@ -6,7 +6,7 @@
   "mode": "Mod",
   "tagline": "Free GTA 6 mod menu for jailbroken PS5: multiplayer, 60 FPS, god mode, cars, weapons, money, natural disasters, Lua scripts and PC mods.",
   "repo": "https://github.com/XyraL/XS-GTA6-PS5",
-  "version": "v1.5.1",
+  "version": "v1.6",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -36,7 +36,7 @@
    "Open GTA 6 and load into the game. On a retail (PSN) copy, send kstuff first.",
    "Press Send."
   ],
-  "after": "Send it again each time you start the game.",
+  "after": "Send it again each time you start the game. With internet, Vexx loads newer versions by itself, so you keep one file.",
   "problems": [
    [
     "\"Already running.\"",
@@ -136,7 +136,7 @@
    ],
    [
     "LINK",
-    "Multiplayer for up to 32 players, at home or with a friend code from anywhere. Voice chat, server settings, admins"
+    "Multiplayer for up to 32 players, at home or with a friend code from anywhere. Voice chat, roleplay, server settings, admins"
    ],
    [
     "Self",
@@ -213,7 +213,7 @@
   "mode": "Multiplayer",
   "tagline": "Free multiplayer for GTA 6 on jailbroken PS5, for up to 32 players. At home or with friends anywhere, with voice chat. With or without a mod menu.",
   "repo": "https://github.com/XyraL/XS-LINK-PS5",
-  "version": "v1.3",
+  "version": "v1.4",
   "titleId": "PPSA01547",
   "firmware": "14.40",
   "gameVersion": "01.003.001",
@@ -244,7 +244,7 @@
    "In LINK, at home: one player picks Host a game, the others Games nearby.",
    "In LINK, with friends anywhere: one player picks Host for friends anywhere and gives the friend code to the others. They pick Join with a friend code."
   ],
-  "after": "Send it again each time you start the game.",
+  "after": "Send it again each time you start the game. With internet, it loads newer versions by itself.",
   "problems": [
    [
     "No games nearby",
@@ -325,7 +325,7 @@
    ],
    [
     "Together",
-    "Voice chat for those who are near, radio channels, chat, go to another player, ride along, mute"
+    "Voice chat for those who are near, radio channels, chat, your job beside your name, hands up, a meeting place on the map, go to another player, ride along, mute"
    ],
    [
     "As the host",
@@ -333,11 +333,11 @@
    ],
    [
     "Admins",
-    "With a password of their own: change the server settings, announce, bring, hold, heal, silence, remove and ban players"
+    "With a password of their own: change the server settings, announce, bring, hold, heal, handcuff, silence, remove and ban players"
    ],
    [
     "What you see",
-    "Names, players on the map, same time and weather, traffic"
+    "Names, shots, players on the map, same time and weather, traffic"
    ],
    [
     "Practice players",
