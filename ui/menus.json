@@ -717,14 +717,22 @@
   "mode": "Zombies",
   "tagline": "Hells Vengeance v2 for Black Ops II on PS5: godmode, perks, Pack-a-Punched guns, forge and a round editor.",
   "repo": "https://github.com/XyraL/XS-BO2-Zombies-PS5",
-  "version": "v0.1",
+  "version": "v0.2",
   "titleId": "PPSA34502",
   "firmware": "14.40",
   "gameVersion": "01.010.000",
+  "gameVersions": [
+   "01.010.000",
+   "01.011.000"
+  ],
+  "range": [
+   "14.40",
+   "14.42"
+  ],
   "warning": "Offline only. Stay signed out of PSN. Modding online can get your account or console banned.",
   "steps": [
    "Close Black Ops II.",
-   "Press Send and wait for \"XyraLScripts BO2 v0.1 ready\" on the PS5.",
+   "Press Send and wait for \"XyraLScripts BO2 v0.2 ready\" on the PS5.",
    "Open Black Ops II and go into Zombies within 5 minutes.",
    "Wait for \"XyraLScripts loaded\", then start a match."
   ],
@@ -743,8 +751,16 @@
     "Close Black Ops II, then send it again."
    ],
    [
-    "\"Game code can't be changed\" or \"not patching\"",
-    "Your game version or firmware is not supported."
+    "\"The menu could not be loaded. The game was not changed.\"",
+    "Close Black Ops II and send it again. If it stays, send me /data/DeadOps/log.txt."
+   ],
+   [
+    "\"The game could not be changed and may be damaged now.\"",
+    "Close Black Ops II, then send it again."
+   ],
+   [
+    "\"The menu's scripts are not in this game version.\"",
+    "Your game version is not supported. Send me /data/DeadOps/log.txt."
    ],
    [
     "An older or different menu opens",
@@ -864,14 +880,22 @@
   "mode": "Multiplayer",
   "tagline": "Jiggy Menu v4.5 for Black Ops II on PS5: noclip, weapons, killstreaks, aimbots, bots and match settings.",
   "repo": "https://github.com/XyraL/XS-BO2-Multiplayer-PS5",
-  "version": "v0.1",
+  "version": "v0.2",
   "titleId": "PPSA34502",
   "firmware": "14.40",
   "gameVersion": "01.010.000",
+  "gameVersions": [
+   "01.010.000",
+   "01.011.000"
+  ],
+  "range": [
+   "14.40",
+   "14.42"
+  ],
   "warning": "Offline, bots and private matches only, never public ones. Stay signed out of PSN. Modding online can get your account or console banned. Account Stats and Unlock Achievements change your own profile, and that may be permanent.",
   "steps": [
    "Close Black Ops II.",
-   "Press Send and wait for \"BO2 MP offline menu ready\" on the PS5.",
+   "Press Send and wait for \"BO2 MP offline menu v0.2 ready\" on the PS5.",
    "Open Black Ops II and go into Multiplayer within 5 minutes.",
    "Wait for \"Menu loaded\", then start an offline or private match."
   ],
@@ -890,12 +914,20 @@
     "Close Black Ops II, then send it again."
    ],
    [
-    "\"Game code can't be changed\" or \"not patching\"",
-    "Your game version or firmware is not supported."
+    "\"The menu could not be loaded. The game was not changed.\"",
+    "Close Black Ops II and send it again. If it stays, send me /data/DeadOps/log-mp.txt."
    ],
    [
-    "The menu doesn't open in a match",
-    "Use an offline or private match."
+    "\"The game could not be changed and may be damaged now.\"",
+    "Close Black Ops II, then send it again."
+   ],
+   [
+    "\"The menu's scripts are not in this game version.\"",
+    "Your game version is not supported. Send me /data/DeadOps/log-mp.txt."
+   ],
+   [
+    "\"The menu is off in public matches\"",
+    "Start an offline or private match."
    ]
   ],
   "controls": [
